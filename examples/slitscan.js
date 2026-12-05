@@ -6,7 +6,7 @@ shape(4, 0.5, 0.002).scale(1, 0.06, 1).rotate(() => time * 1.5)
   .add(osc(25, 0.1, 1.2).mask(shape(30, 0.18).scrollX(() => Math.sin(time * 1.3) * 0.3)))
   .out(o0)
 
-timeHistory.record(o0, { frames: 64 })
+timeHistory.record(o0, { frames: 64, scale: 0.5 })   // half-res tiles: ~216 MB on a 2560-wide canvas
 
 gradient().g().timeMap(60).out(o1)                                // row delay
 src(o0).luma().invert().timeMap(60).out(o2)                       // bright = now (Robot Mirror)
