@@ -24,7 +24,7 @@
  *       levels = [[th, soft, r, g, b], ...], bg = [r, g, b].
  *
  * ─── Optical slit-scan & streak (Trumbull, Doctor Who, Superman titles) ─────
- *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps)  src
+ *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps, fan)  src
  *       Closed-form slit-scan exposure: one wall pair of the Stargate corridor.
  *       Add a second call with vertical=1 for the floor/ceiling pair; for a closed box,
  *       swap h and Hs between the two calls so the walls meet on the diagonals.
@@ -34,7 +34,9 @@
  *       instead of aliasing while magnified areas cost a single filtered read.
  *       smear widens that integral (slit width / shutter time) for softer streaks.
  *       Increasing phase flies forward: art features rush out of the vanishing point.
- *       2001 look: one call, vertical=0, Hs ≫ h → two tall planes meeting at a seam.
+ *       fan 0 spaces the art's rows evenly in ray slope (a flat wall of height Hs);
+ *       fan 1 spaces them evenly in angle, so the rays fill the frame top to bottom.
+ *       2001 look: one call, vertical=0, fan=1 → two planes meeting at a vertical seam.
  *   timeTunnel(art, R, near, far, travel, phase, expo, twist, spin, smear, taps)  src
  *       The same exposure on a cylinder of radius R (Doctor Who, 1973 titles).
  *       Art y wraps around the tunnel; twist = turns per e-fold of depth (a log spiral),
@@ -215,6 +217,7 @@
       { type: 'float', name: 'vertical', default: 0.0 },
       { type: 'float', name: 'smear', default: 0.0 },
       { type: 'float', name: 'taps', default: 8.0 },
+      { type: 'float', name: 'fan', default: 0.0 },
     ],
     // Each screen pixel sees the art through the slit over a stretch of the track. That
     // stretch is computed analytically and integrated with `taps` stratified samples, so
@@ -235,13 +238,16 @@
       float fD = D / xi * px;
       float fu = min(abs(travel) * fD / span + smear, 1.0);
       float fyg = (D + abs(yg) / xi) * px;
-      float fv = fyg / (2.0 * Hs);
+      // fan 0: art rows spaced evenly in ray slope (a flat wall of height Hs)
+      // fan 1: spaced evenly in ray angle, so the rays fill the frame top to bottom
+      float r = max(length(p), 1e-5);
+      float fv = mix(fyg / (2.0 * Hs), px / (3.1415927 * r), fan);
       // wall height and the near/far ends, antialiased over one pixel
-      float m = smoothstep(Hs + fyg, Hs - fyg, abs(yg))
+      float m = mix(smoothstep(Hs + fyg, Hs - fyg, abs(yg)), 1.0, fan)
               * smoothstep(far + fD, far - fD, D)
               * smoothstep(near - fD, near + fD, D);
       float a = fract(travel * tau - phase);   // phase ↑ = flying forward
-      float v0 = yg / (2.0 * Hs) + 0.5;
+      float v0 = mix(yg / (2.0 * Hs), atan(p.y, xi) / 3.1415927, fan) + 0.5;
       vec2 texel = 1.0 / resolution;
       // about one tap per texel of footprint: magnified areas need just one filtered read
       float n = clamp(min(ceil(fu * resolution.x), floor(taps)), 1.0, 32.0);

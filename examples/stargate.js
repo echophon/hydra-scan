@@ -20,11 +20,12 @@ const travel = 4
 // Accelerator: speed ramps up for 12 s, then resets. phase is the integral of speed.
 const fly = () => { const t = time % 12; return travel * (0.03 * t + 0.003 * t * t) }
 
-// One wall pair (left and right), open above and below. On screen a wall shows
-// |art y| ≤ h·|p.y/p.x|, so Hs ≈ h × 0.75 spreads the art's rows over the whole fan
-// (the screen's 9/16 slope, slightly overfilled). The planes meet at a vertical seam.
-const h = 0.02
-stargate(o1, h, h * 0.75, 0.008, 3, travel, fly, 0.7, 0, 0, 12)
+// One wall pair, left and right, meeting at a vertical seam (its width ≈ 2·h/far).
+// fan = 1 spaces the art's rows evenly by ray angle, so the rays fill the frame
+// top to bottom; fan = 0 is a flat wall of height Hs, which leaves a bow-tie of
+// black above and below. Hs only matters when fan < 1.
+const h = 0.02, fan = 1
+stargate(o1, h, h * 0.75, 0.008, 3, travel, fly, 0.7, 0, 0, 12, fan)
   .out(o0)
 
 // Light persistence: each frame keeps a slightly enlarged, dimmed copy of the last one,
