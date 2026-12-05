@@ -144,6 +144,8 @@ All rows below come from source or from measurement.
 | `prev()` gives "Feedback loop formed between Framebuffer and active Texture" every frame | **[measured]** (91 warnings in 1.5 s) | Use `src(oN)` |
 | Each `src()` call takes its **own texture slot**; 48 taps gave 49 slots against a limit of 32, so the shader failed to link and Hydra silently kept the old program | **[measured]** | Built-in K-tap streaks or blurs are capped at about 15 taps. Use a `setFunction` loop. |
 | `setFunction` inputs whose default is a function are pasted into the GLSL as text, which is a syntax error | **[measured]** | A wrapper method has to pass dynamic values explicitly (as `hydra-timemap.js` does) |
+| Chain methods modify the chain in place and return the same object (`a.band() === a`) | **[measured]** | Reusing one chain variable in several places corrupts it; copy it first (as `.colorize()` does) |
+| `render()` quad layout: o0 top-left, o1 bottom-left, o2 top-right, o3 bottom-right | **[measured]** | — |
 | `window.hydraSynth.regl` is exposed in the editor; `o0.regl` in any `makeGlobal` embed | **[measured]** / [source] | T3 extensions can create framebuffers, run draw calls and hook output ticks |
 | Overriding `oN.tick` on an instance runs custom draws in a fixed order relative to Hydra's | **[measured]** (ring buffer and atlas) | Frame-history capture works without a fork |
 | The browser offers `OES_texture_float(_linear)`, `OES_texture_half_float(_linear)`, `EXT_color_buffer_half_float`, `WEBGL_color_buffer_float`, `EXT_float_blend` | **[measured]** (SwiftShader) | Float feedback is a few lines of hydra-synth init (T4). A T3 raw-GL hack exists but is fragile. |
@@ -255,7 +257,7 @@ To use a T3 file in the public editor, host `hydra-timemap.js` somewhere that se
 
 ![strip](img/strip-photo.png)
 
-**Time maps.** Clockwise from top-left: source, row delay, radial, noise.
+**Time maps.** Quad view: top-left o0 (source), bottom-left o1 (row delay), top-right o2 (noise), bottom-right o3 (radial).
 
 ![quad](img/timemap-quad.png)
 
@@ -393,7 +395,7 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 
 ## 10. Recommended next steps
 
-1. **Package T2/T3 as one extension** (`hydra-scanimate.js`): `scanBeam`, `band`/`colorize5`, `stargate`, `zoomStreak`, `timeHistory` + `.timeMap`. It should check for what it needs (`o0.regl?.framebuffer`) and fail loudly given the unpinned engine and PR #186. Host it with CORS.
+1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.1.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `zoomStreak`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples are in [`examples/`](../examples/). Host it with CORS.
 2. **Build the "Scanimate instrument" layer** (gap iii-7): 5 sections, initial and final states, one ramp trigger, beam-time oscillators (iii-2). That turns the primitives into the performative workflow.
 3. **Run §9.5 on a Mac** before investing in tier 4.
 4. **Tier 4 prototype in a fork:** half-float outputs (§8.1) first, since it fixes the stall for everything; then `o.history()` on WebGL2. Talk to the hydra-synth maintainers about #186/#191 (removing regl, pluggable renderer), since history and float support should land after those settle.

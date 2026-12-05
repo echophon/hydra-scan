@@ -14,4 +14,4 @@ gradient().g().timeMap(60).out(o1)                         // row delay (Rybczyn
 noise(2.5, 0.15).add(solid(0.5, 0.5, 0.5)).timeMap(60).out(o2)  // drifting organic time surface
 shape(64, 0.0, 1.0).invert().timeMap(60).out(o3)           // radial "tree rings" (centre = now)
 
-render()   // quad view: o0 source | o1 row | o2 noise | o3 radial
+render()   // quad view: o0 top-left (source), o1 bottom-left (row), o2 top-right (noise), o3 bottom-right (radial)
