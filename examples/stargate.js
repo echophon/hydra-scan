@@ -1,32 +1,33 @@
-// stargate — closed-form Trumbull slit-scan corridor: a closed box of four walls, with an accelerator.
+// stargate — 2001: A Space Odyssey. Two tall planes of light rushing past a vertical seam.
 //   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps)
-//   phase = position of the art along the track; its rate of change is the flight speed.
+//   phase = position of the art along the track; increasing it flies forward.
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.2/hydra-scanimate.js')
 
-// Backlit artwork on the sliding glass: thin bright lines on black, like transparencies on
-// a lightbox. Art y becomes the rays down each wall; art x passes the slit as flight.
-// noise(...).scale(1, k, 1) stretches noise k× along x: irregular horizontal lines.
-noise(120, 0).scale(1, 240, 1).thresh(0.5, 0.15).color(0.3, 0.75, 1.8)                 // fine cool rays
-  .add(noise(40, 0).scale(1, 90, 1).scrollY(0.37).thresh(0.62, 0.05).color(1.8, 0.6, 0.2)) // warm rays
-  .add(noise(15, 0).scale(1, 50, 1).scrollY(0.71).thresh(0.7, 0.03).color(1.6, 1.4, 1.2), 0.7) // white-hot
-  .mult(osc(25, 0, 0).thresh(0.15, 0.1), 0.4)          // breaks along the track → dashes in flight
-  .mult(osc(9, 0, 1.4).saturate(1.6), 0.5)             // colour gels drift along the track
+// Backlit artwork on the sliding glass, mostly black.
+//   art y → rays down the planes (fine, irregular rows of light)
+//   art x → flight: the segments of each row are the shapes you see rush at the camera
+// noise(f).scale(1, k, 1) stretches noise k× along x; scale(1, 1, k) squeezes it along y.
+noise(80, 0).scale(1, 160, 1).thresh(0.3, 0.15)                  // dense irregular rows → rays
+  .mult(noise(40, 0).scale(1, 1, 0.2).thresh(0.4, 0.05))         // on/off segments → motion
+  .mult(osc(4, 0, 2.4).rotate(1.5).saturate(2).brightness(0.4))  // gels: colour per band of rows
+  .add(voronoi(60, 0, 0.3).thresh(0.93, 0.02).color(1.4, 1.2, 1), 0.6)   // sparks
   .out(o1)
 
+// travel = art widths per unit of depth. Depth maps to the screen as 1/x, so most of the
+// screen shows only the last ~10% of it: travel 4 puts 40% of the art there, enough
+// segments along each ray to read the flight. Speed scales with travel too.
+const travel = 4
 // Accelerator: speed ramps up for 12 s, then resets. phase is the integral of speed.
-const fly = () => { const t = time % 12; return 0.02 * t + 0.004 * t * t }
+const fly = () => { const t = time % 12; return travel * (0.03 * t + 0.003 * t * t) }
 
-// A closed box: the side walls sit W from the axis and are H tall; the floor and ceiling
-// swap the two, so the four walls meet exactly on the diagonals. H/W = 9/16 puts the
-// corners of the box on the corners of the screen.
-const W = 0.02, H = W * 9 / 16, far = 3
-const smear = 0.004, taps = 12            // smear: softer streaks · taps: cap on samples near the centre
-
-stargate(o1, W, H, 0.008, far, 1, fly, 0.6, 0, smear, taps)
-  .add(stargate(o1, H, W, 0.008, far, 1, () => fly() + 0.37, 0.6, 1, smear, taps))
+// One wall pair (left and right), open above and below. On screen a wall shows
+// |art y| ≤ h·|p.y/p.x|, so Hs ≈ h × 0.75 spreads the art's rows over the whole fan
+// (the screen's 9/16 slope, slightly overfilled). The planes meet at a vertical seam.
+const h = 0.02
+stargate(o1, h, h * 0.75, 0.008, 3, travel, fly, 0.7, 0, 0, 12)
   .out(o0)
 
 // Light persistence: each frame keeps a slightly enlarged, dimmed copy of the last one,
-// so streaks trail outward with the flight
-src(o0).add(src(o2).scale(1.012).color(0.72, 0.72, 0.78), 0.6).out(o2)
+// so streaks trail outward, the same way as the flight
+src(o0).add(src(o2).scale(1.01).color(0.7, 0.7, 0.75), 0.5).out(o2)
 render(o2)
