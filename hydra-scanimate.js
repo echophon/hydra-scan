@@ -24,9 +24,15 @@
  *       levels = [[th, soft, r, g, b], ...], bg = [r, g, b].
  *
  * ─── Optical slit-scan & streak (Trumbull, Superman titles) ─────────────────
- *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical)  src
- *       Closed-form thin-slit exposure: one wall of the Stargate corridor,
- *       1 read/px. Add a second call with vertical=1 for floor/ceiling walls.
+ *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps)  src
+ *       Closed-form slit-scan exposure: one wall pair of the Stargate corridor.
+ *       Add a second call with vertical=1 for the floor/ceiling pair; for a closed box,
+ *       swap h and Hs between the two calls so the walls meet on the diagonals.
+ *       Art y → rays down the wall, art x → flight along the track.
+ *       Each pixel integrates its own footprint along the track (about one tap per texel,
+ *       at most `taps` ≤ 32, default 8, 4 reads each), so the vanishing point glows
+ *       instead of aliasing while magnified areas cost a single filtered read.
+ *       smear widens that integral (slit width / shutter time) for softer streaks.
  *   zoomStreak(tex, K, Z, fade, cx, cy)                           src
  *       Box-integral truck streak: K taps (≤128), Z<0 trails outward,
  *       fade 0 = hard box … 1 = variac fade to black.
@@ -201,23 +207,58 @@
       { type: 'float', name: 'phase', default: 0.0 },
       { type: 'float', name: 'expo', default: 0.6 },
       { type: 'float', name: 'vertical', default: 0.0 },
+      { type: 'float', name: 'smear', default: 0.0 },
+      { type: 'float', name: 'taps', default: 8.0 },
     ],
+    // Each screen pixel sees the art through the slit over a stretch of the track. That
+    // stretch is computed analytically and integrated with `taps` stratified samples, so
+    // the vanishing point averages into a glow instead of aliasing. Hydra outputs use
+    // nearest magnification, so each sample is bilinear-filtered by hand.
     glsl: `
       vec2 p = _st - 0.5;
       p.x *= resolution.x / resolution.y;
       p = mix(p, p.yx, vertical);
+      float px = 1.0 / resolution.y;
       float side = sign(p.x);
       float xi = max(abs(p.x), 1e-5);
       float D = h / xi;
       float yg = p.y * D;
-      float tau = clamp((far - D) / (far - near), 0.0, 1.0);
-      float inW = step(abs(yg), Hs) * step(D, far) * step(near, D);
-      float a = phase + travel * tau;
-      vec2 auv = vec2(fract(side > 0.0 ? a : 0.37 - a), yg / (2.0 * Hs) + 0.5);
-      vec4 c = texture2D(art, auv);
-      c.rgb = side > 0.0 ? c.rgb : c.gbr;
+      float span = max(far - near, 1e-5);
+      float tau = clamp((far - D) / span, 0.0, 1.0);
+      // one pixel's footprint in depth, along the track (u) and across the wall (v)
+      float fD = D / xi * px;
+      float fu = min(abs(travel) * fD / span + smear, 1.0);
+      float fyg = (D + abs(yg) / xi) * px;
+      float fv = fyg / (2.0 * Hs);
+      // wall height and the near/far ends, antialiased over one pixel
+      float m = smoothstep(Hs + fyg, Hs - fyg, abs(yg))
+              * smoothstep(far + fD, far - fD, D)
+              * smoothstep(near - fD, near + fD, D);
+      float a = fract(phase + travel * tau);
+      float v0 = yg / (2.0 * Hs) + 0.5;
+      vec2 texel = 1.0 / resolution;
+      // about one tap per texel of footprint: magnified areas need just one filtered read
+      float n = clamp(min(ceil(fu * resolution.x), floor(taps)), 1.0, 32.0);
+      vec3 acc = vec3(0.0);
+      for (int i = 0; i < 32; i++) {
+        float k = float(i);
+        if (k >= n) break;
+        float s = (k + 0.5) / n - 0.5;
+        float t = fract(k * 0.618034 + 0.5) - 0.5;
+        float u = fract(a + s * fu);
+        u = side > 0.0 ? u : fract(0.37 - u);
+        vec2 q = vec2(u, v0 + t * fv) * resolution - 0.5;
+        vec2 f = fract(q);
+        vec2 b0 = (floor(q) + 0.5) * texel;
+        vec2 b1 = b0 + texel;
+        b0.x = fract(b0.x); b1.x = fract(b1.x);
+        acc += mix(mix(texture2D(art, b0).rgb, texture2D(art, vec2(b1.x, b0.y)).rgb, f.x),
+                   mix(texture2D(art, vec2(b0.x, b1.y)).rgb, texture2D(art, b1).rgb, f.x), f.y);
+      }
+      vec3 c = acc / n;
+      c = side > 0.0 ? c : c.gbr;
       float w = mix(1.0, D / far, expo) * 1.6;
-      return vec4(c.rgb * inW * w, 1.0);
+      return vec4(c * m * w, 1.0);
     `,
   })
 
