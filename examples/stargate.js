@@ -17,8 +17,14 @@ noise(80, 0).scale(1, 160, 1).thresh(0.3, 0.15)                  // dense irregu
 // screen shows only the last ~10% of it: travel 4 puts 40% of the art there, enough
 // segments along each ray to read the flight. Speed scales with travel too.
 const travel = 4
-// Accelerator: speed ramps up for 12 s, then resets. phase is the integral of speed.
-const fly = () => { const t = time % 12; return travel * (0.03 * t + 0.003 * t * t) }
+// Accelerator: the speed surges and eases on a smooth T-second cycle (cruise v0, peak v0 + v1),
+// and phase is its exact integral, so position and speed never jump. The art wraps, so
+// only phase mod 1 matters: % 1 in JS (double precision) keeps long sessions jitter-free.
+const T = 12, v0 = 0.03, v1 = 0.09
+const fly = () => {
+  const t = time, w = 2 * Math.PI / T
+  return (travel * (v0 * t + v1 * (t / 2 - Math.sin(w * t) / (2 * w)))) % 1
+}
 
 // One wall pair, left and right, meeting at a vertical seam (its width ≈ 2·h/far).
 // fan = 1 spaces the art's rows evenly by ray angle, so the rays fill the frame
