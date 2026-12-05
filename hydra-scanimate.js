@@ -2,9 +2,8 @@
  * hydra-scanimate.js — analog scan-processor and slit-scan primitives for Hydra
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
- * Load in the editor (host this file somewhere that sends CORS headers, e.g. a public
- * GitHub repo via jsDelivr: https://cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/hydra-scanimate.js):
- *   await loadScript('https://YOUR-HOST/hydra-scanimate.js')
+ * Load in the editor (served by jsDelivr from the tagged GitHub release):
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.1/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -36,6 +35,7 @@
  *   timeHistory.record(o0, { frames: 64, scale: 1 })
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
  *       Memory ≈ frames · W · H · scale² · 4 bytes. Returns the atlas size in MB.
+ *       If the atlas would exceed MAX_TEXTURE_SIZE, scale is lowered to fit (with a warning).
  *   <any chain>.timeMap(depth)                                    chain method
  *       Uses the chain's RED channel as a time map (0 = now, 1 = `depth` frames ago)
  *       and samples the recorded history with temporal interpolation.
@@ -53,7 +53,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.1.0'
+  const VERSION = '0.1.1'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -308,17 +308,21 @@
     }
     stop()
     const K = Math.max(3, Math.floor(opts.frames || 64))
-    const scale = opts.scale || 1
+    let scale = opts.scale || 1
     const ow = output.fbos[0].width || (H && H.width) || 1280
     const oh = output.fbos[0].height || (H && H.height) || 720
-    const tw = Math.max(1, Math.round(ow * scale))
-    const th = Math.max(1, Math.round(oh * scale))
     const cols = Math.ceil(Math.sqrt(K))
     const rows = Math.ceil(K / cols)
     const max = regl.limits.maxTextureSize
-    if (cols * tw > max || rows * th > max) {
-      fail(`atlas ${cols * tw}x${rows * th} exceeds MAX_TEXTURE_SIZE ${max}; lower frames or scale`)
+    // Shrink the tiles (not the frame count) when the atlas would exceed the GPU limit.
+    const fit = Math.min(max / (cols * ow), max / (rows * oh))
+    if (scale > fit) {
+      console.warn(`${NAME}: ${K} frames at ${ow}x${oh}·${scale} exceed MAX_TEXTURE_SIZE ${max}; ` +
+        `recording at scale ${fit.toFixed(3)} instead (pass a smaller scale or fewer frames to silence this)`)
+      scale = fit
     }
+    const tw = Math.max(1, Math.floor(ow * scale))
+    const th = Math.max(1, Math.floor(oh * scale))
     if (state.atlas) state.atlas.destroy()
     state.atlas = regl.framebuffer({
       color: regl.texture({ width: cols * tw, height: rows * th, min: 'linear', mag: 'linear' }),
