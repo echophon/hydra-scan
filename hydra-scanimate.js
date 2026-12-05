@@ -2,9 +2,8 @@
  * hydra-scanimate.js — analog scan-processor and slit-scan primitives for Hydra
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
- * Load in the editor (host this file somewhere that sends CORS headers, e.g. a public
- * GitHub repo via jsDelivr: https://cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/hydra-scanimate.js):
- *   await loadScript('https://YOUR-HOST/hydra-scanimate.js')
+ * Load in the editor (served by jsDelivr from the tagged GitHub release):
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.1/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *

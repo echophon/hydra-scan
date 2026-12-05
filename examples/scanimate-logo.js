@@ -1,5 +1,5 @@
 // Scanimate-style logo move: lightbox artwork → forward raster → 5-level colorizer → glow.
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://YOUR-HOST/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.1/hydra-scanimate.js')
 
 // Artwork on the lightbox (s0 canvas)
 const art = s0.initCanvas(1024, 512)
