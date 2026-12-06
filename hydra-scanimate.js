@@ -105,6 +105,12 @@
  *       down the faint tail; the output is then that encoded value (a viewing curve).
  *   <light>.afterglow(prev, 'P1' | 'P4' | 'P31' | 'P39' | 'P7', dither)   color
  *       persist/hyperDecay with phosphor data from research note 08 (hydraScanimate.phosphors).
+ *   <chain>.halo(tex, radius, amount, taps)                       color
+ *       CRT halation: light trapped in the faceplate glass returns as a ring around every bright
+ *       spot, with a dark moat inside r_c = radius (r_c ≈ 1.79 × glass thickness). Adds the
+ *       halo of `tex` to the chain, usually the same light: src(o1).halo(o1, 0.03, 0.5).
+ *       amount = fraction of light in the halo (glass traps ≈ 56%). taps ≤ 32 (default 16)
+ *       jittered per frame: grainy alone, smooth when followed by .persist() / afterglow.
  *   hydraScanimate.keep(T10) → () => per-frame keep factor for a 10% time of T10 seconds.
  *   Measured (M2 Max, Metal): plain k = .90 / .98 stall at exactly 5 / 25 out of 255, the
  *   P7 power law at 3/255. With dither they all reach 0. Costs the same as plain feedback.
@@ -883,6 +889,43 @@
       return vec4(max(q + dither * (h - 0.5) / 255.0, 0.0), 1.0);`,
   })
 
+  // CRT halation (note 08 §2.6): light trapped by total internal reflection in the faceplate
+  // returns to the phosphor at r ≥ r_c = 2t/√(n²−1) (≈ 1.79·t for glass, n = 1.5): a bright
+  // spot, a dark moat, then a soft ring falling as (1 + (r/2t)²)^(−2). Taps cover r_c … 3·r_c
+  // (stratified radius, golden-angle spiral, rotated per pixel and frame) and are weighted by
+  // ring area × profile, so `amount` is the fraction of light that goes into the halo.
+  setFunction({
+    name: 'halo',
+    type: 'color',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'float', name: 'radius', default: 0.03 },
+      { type: 'float', name: 'amount', default: 0.5 },
+      { type: 'float', name: 'taps', default: 16 },
+    ],
+    glsl: `
+      vec2 st = gl_FragCoord.xy / resolution.xy;
+      vec2 asp = vec2(resolution.y / resolution.x, 1.0);` + DITHER + `
+      float twoT = radius * 1.118;                         // 2t = r_c·√(n²−1), n = 1.5
+      float T = clamp(floor(taps), 1.0, 32.0);
+      vec3 acc = vec3(0.0);
+      float ws = 0.0;
+      for (int i = 0; i < 32; i++) {
+        float fi = float(i);
+        if (fi >= T) break;
+        float f = (fi + h) / T;
+        float r = radius * (1.0 + 2.0 * f);
+        float a = 2.3999632 * fi + 6.2831853 * h;
+        float x = r / twoT;
+        float w = r / ((1.0 + x * x) * (1.0 + x * x));
+        vec2 q = st + r * vec2(cos(a), sin(a)) * asp;
+        float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+        acc += w * inside * texture2D(tex, q).rgb;
+        ws += w;
+      }
+      return vec4(_c0.rgb + amount * acc / ws, _c0.a);`,
+  })
+
   // Frame time from Hydra's clock, shared by every caller in a frame (clamped for tab stalls).
   let dtLast = null
   let dtVal = 1 / 60
@@ -1044,5 +1087,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow slit timeHistory .timeMap`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo slit timeHistory .timeMap`)
 })()
