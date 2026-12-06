@@ -3,7 +3,7 @@
 //   x = e^(−damp·u)(sin(2πf1u + p1) + sin(2πf2u + p2))/2, y likewise with f3, f4; u = 0 … turns.
 //   dwell 0 = pen on paper (default), 1 = light pendulum (open shutter: the slow centre burns in).
 //   o0 ink, p2 drifting · o1 light, near-unison detune · o2 2:3 rotary · o3 same as o0, as light
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
 
 const drift = () => 0.3 + time * 0.05
 harmonograph(2, 3, 3, 2, 0, drift).phosphor(1.6, 1, 0.9, 0.75).out(o0)

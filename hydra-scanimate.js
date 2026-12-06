@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -45,6 +45,11 @@
  *   zoomStreak(tex, K, Z, fade, cx, cy)                           src
  *       Box-integral truck streak: K taps (≤128), Z<0 trails outward,
  *       fade 0 = hard box … 1 = variac fade to black.
+ *   pathStreak(tex, K, zoom, rotate, panX, panY, fade, strobe, cx, cy)  src
+ *       Any camera move during the exposure: zoom (< 0 trails outward, log-uniform), rotate
+ *       (turns), pan (screen fractions). Zoom + rotate = log-spiral vortex; adding pan moves its
+ *       centre. Taps adapt to each pixel's streak length (≤ K ≤ 128). strobe ≥ 1 = that many
+ *       discrete exposures (Marey's moving plate).
  *
  * ─── Whitney differential dynamics (John Whitney, Digital Harmony 1980) ─────
  *   Point i of n moves at i× the base rate: phase = fract(ratio·i) (Whitney's STEP).
@@ -137,7 +142,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.4.0'
+  const VERSION = '0.5.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -421,6 +426,53 @@
         float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
         acc += texture2D(tex, q) * (1.0 - fade * u) * inside;
         n += 1.0;
+      }
+      return acc / n;
+    `,
+  })
+
+  // Camera move during an open shutter (research/notes/11 §3): zoom, rotation and pan about c.
+  // Each pixel averages the art along its path q(u) = c + s(u)·R(2π·rotate·u)·(p − c) − pan·u,
+  // with log-uniform zoom s(u) = (1 + zoom)^u (even spacing along rays). Taps adapt to the
+  // streak length at that pixel (≈ 1 per pixel, up to K), so rotation arcs stay gap-free at the
+  // rim and stay cheap near the centre. strobe ≥ 1 takes only that many evenly spaced exposures
+  // (Marey's moving plate: discrete copies along the path).
+  setFunction({
+    name: 'pathStreak',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'float', name: 'K', default: 64 },
+      { type: 'float', name: 'zoom', default: -0.4 },
+      { type: 'float', name: 'rotate', default: 0.0 },
+      { type: 'float', name: 'panX', default: 0.0 },
+      { type: 'float', name: 'panY', default: 0.0 },
+      { type: 'float', name: 'fade', default: 0.85 },
+      { type: 'float', name: 'strobe', default: 0.0 },
+      { type: 'float', name: 'cx', default: 0.5 },
+      { type: 'float', name: 'cy', default: 0.5 },
+    ],
+    glsl: `
+      vec2 asp = vec2(resolution.x / resolution.y, 1.0);
+      vec2 c = vec2(cx, cy);
+      vec2 d0 = (_st - c) * asp;                                 // square units
+      float ls = log(max(1.0 + zoom, 0.01));                    // σ over the exposure
+      float w = 6.2831853 * rotate;                             // ω over the exposure
+      vec2 pan = vec2(panX, panY) * asp;
+      float len = length(d0) * max(1.0, exp(ls)) * sqrt(ls * ls + w * w) + length(pan);
+      float n = strobe >= 1.0 ? floor(strobe) : clamp(ceil(len * resolution.y), 2.0, floor(K));
+      n = clamp(n, 1.0, 128.0);
+      vec4 acc = vec4(0.0);
+      for (int i = 0; i < 128; i++) {
+        float k = float(i);
+        if (k >= n) break;
+        float u = k / max(n - 1.0, 1.0);
+        float a = w * u;
+        float ca = cos(a), sa = sin(a);
+        vec2 d = exp(ls * u) * vec2(ca * d0.x - sa * d0.y, sa * d0.x + ca * d0.y) - pan * u;
+        vec2 q = c + d / asp;
+        float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+        acc += texture2D(tex, q) * (1.0 - fade * u) * inside;
       }
       return acc / n;
     `,
@@ -1087,5 +1139,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo slit timeHistory .timeMap`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo slit timeHistory .timeMap`)
 })()

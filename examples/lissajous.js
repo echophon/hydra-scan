@@ -3,7 +3,7 @@
 //   x = sin(a·t + phase), y = sin(b·t). Brightness per unit length ∝ time the beam spends there,
 //   so turning points glow. Output is linear light: chain .phosphor(k, r, g, b) to display it.
 //   o0 3:2 drifting · o1 5:4 on P11 blue · o2 1:1 near unison (ellipse ↔ line) · o3 dwell 0 vs light
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
 
 lissajous(3, 2, () => time * 0.4).phosphor().out(o0)
 
