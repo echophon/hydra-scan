@@ -247,7 +247,7 @@ All rows below come from source or from measurement.
 
 ### 5.5 Vector beam (round 2) [notes 06, 07, 09, 10]
 
-The Whitney rows (v0.2.0) and the oscillograph rows (v0.3.0) are built (🧪); the rest of §5.5–5.7 is design. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
+The Whitney rows (v0.2.0), the oscillograph rows (v0.3.0) and the persistence rows (v0.4.0) are built (🧪); the rest of §5.5–5.7 is design. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
 
 | Technique | Proposed route | Status |
 |---|---|---|
@@ -266,9 +266,9 @@ The Whitney rows (v0.2.0) and the oscillograph rows (v0.3.0) are built (🧪); t
 
 | Stage | Proposed route | Status |
 |---|---|---|
-| Per-channel exponential persistence (P1, P31) | `.persist(prev, kr, kg, kb, floor, dither)`: ±½-LSB dither makes 8-bit storage unbiased, so trails reach black on average | ✅ T2 **[derived 08 §6.1]** (dither rounding untested on GPUs) |
-| Power-law decay (P7, P31 "essentially power law") | `.hyperDecay(prev, tau, n, dt)`: exact one-frame update from the stored value | ✅ T2 **[derived 08 §2.2]** |
-| P7 two-layer cascade (blue flash feeds the long yellow-green layer) | two outputs; the slow one fed from the fast one, not from the beam | ✅ T1/T2 **[primary: RCA US 2,476,619]** |
+| Per-channel exponential persistence (P1, P39) | `.persist(prev, kr, kg, kb, floor, dither)` (v0.4.0): ±½-LSB dither makes 8-bit storage unbiased. Plain feedback stalls at exactly 0.5/(1−k): 5/255 at k = .90, 25/255 at .98; with dither both reach 0 **[measured, M2 Max/Metal]** | ✅ T2 🧪 |
+| Power-law decay (P7, P31 "essentially power law") | `.hyperDecay(prev, tau, n, dither, enc)` (v0.4.0): exact one-frame update from the stored value, measured frame time; `enc` stores I^(1/enc) so the tail survives 8 bits. P7 stalls at 3/255 without dither, 0 with it **[measured]**. `.afterglow(prev, 'P39')` presets | ✅ T2 🧪 |
+| P7 two-layer cascade (blue flash feeds the long yellow-green layer) | `examples/radar.js`: beam → o1, `src(o1).hyperDecay(o2, …)`, display o1 blue + o2 yellow. Note that a power-law tail forgets its starting brightness (I → τ/t), so clutter must stay below τ/T | ✅ T2 🧪 |
 | Halation ring (faceplate total internal reflection), r ≈ 1.79·t at n = 1.5 | `.halo(radius, amount, taps)`: a few jittered taps, averaged out by persistence | 🟡 T2 **[derived 08 §2.6]** |
 | Exact additive overlap above 1.0 and long float tails | RGBA8 clips | ❌ T1–3 / ✅ T4 half-float (§8.1) |
 
@@ -470,7 +470,7 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 
 ## 10. Recommended next steps
 
-1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.3.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`, `lissajous`, `harmonograph`, `oscillon`, `.phosphor()`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
+1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.4.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`, `lissajous`, `harmonograph`, `oscillon`, `.phosphor()`, `.persist()`, `.hyperDecay()`, `.afterglow()`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
 2. **Build the "Scanimate instrument" layer** (gap iii-7): 5 sections, initial and final states, one ramp trigger, beam-time oscillators (iii-2). That turns the primitives into the performative workflow.
 3. **Run §9.5 on a Mac** before investing in tier 4.
 4. **Tier 4 prototype in a fork:** half-float outputs (§8.1) first, since it fixes the stall for everything; then `o.history()` on WebGL2. Talk to the hydra-synth maintainers about #186/#191 (removing regl, pluggable renderer), since history and float support should land after those settle.
@@ -479,7 +479,7 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 **Round 2 build order** (cheapest and most distinctive first; all T2 unless noted):
 1. ~~**`whitney()`** with inverse-index gather (note 06 §5.1)~~ Done in v0.2.0, with `arabesque`, `whitneyRose`, `whitneyLissajous` and `tonic`. 
 2. ~~**Shared beam kernel**, `lissajous` / `harmonograph` / `oscillon`, `.phosphor()`~~ Done in v0.3.0 (persistence is still per-frame; computed afterglow is next).
-3. **`.persist()` with dithered rounding** and **`.halo()`** (note 08 §6). These improve every existing instrument's trails. Verify the dither fix on real GPUs first, since it depends on stores rounding to nearest.
+3. ~~**`.persist()` with dithered rounding**~~ Done in v0.4.0 with `.hyperDecay` and `.afterglow`; the rounding assumption is verified (stalls land exactly on 0.5/(1−k)). Still to do: **`.halo()`** (note 08 §6.4).
 4. **`pathStreak`** (note 11 §3.5), a small generalisation of `zoomStreak`.
 5. **T3:** `.chrono()` on the history atlas; then the data-texture transport shared by `vectorList` → `vectors()` and `xyAudio` → `xyScope()`.
 6. **Measure on an M1 first** (§9.5): segment budgets for the beam kernel are the main unknown.
@@ -495,6 +495,6 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
   - **Vertigo (partly resolved):** Whitney says his 1957 machine was a pen-on-cel drawing machine used for some Vertigo title sequences, not slit-scan [note 06], which answers the [uncertain] in note 02 §1.1.
   - JEDEC/EIA TEP116 itself not read; power-law (τ, n) values for P7 and P31 are fits to one or two numbers; P39's decay law and Asteroids' phosphor are unverified [note 08, 09].
   - Deflection lag, damping and ringing values for vector generators; whether the beam stays on while settling (decides endpoint brightness) [note 09].
-  - Whether GPU stores round 8-bit values to nearest (the dither fix depends on it) and whether Chrome on M1 runs `mediump` as fp16 [notes 08, 10].
+  - ~~Whether GPU stores round 8-bit values to nearest~~: yes on M2 Max / Chrome / Metal (stalls at exactly 0.5/(1−k)), so the dither fix works; other GPUs unmeasured. Whether Chrome on a base M1 runs `mediump` as fp16 is still open (an M2 Max runs it as fp32) [notes 08, 10].
   - Whether the editor's CSP allows loading an AudioWorklet from a Blob URL; stereo `getUserMedia` behaviour per browser (Safari is mono) [note 10].
   - Bute's *Abstronic*: date (1952 vs 1954) and colour method (hand-coloured vs optical printing) [note 07].

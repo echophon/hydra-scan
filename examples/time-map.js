@@ -2,7 +2,7 @@
 //   timeHistory.record(o0, { frames: 64, scale: 0.5 })   (defaults)
 //   <chain>.timeMap(depth)      0 = now · 1 = `depth` frames ago, interpolated between frames
 //   o0 source · o1 noise map (liquid time) · o2 radial (centre = now) · o3 travelling wave
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.3.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
 
 // Source with motion everywhere. Swap for: s0.initCam(); src(s0).out(o0)
 shape(3, 0.4, 0.01).rotate(() => time * 1.2).repeat(2, 2)
