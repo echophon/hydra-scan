@@ -26,17 +26,18 @@
  * ─── Optical slit-scan & streak (Trumbull, Doctor Who, Superman titles) ─────
  *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps, fan)  src
  *       Closed-form slit-scan exposure: one wall pair of the Stargate corridor.
- *       Add a second call with vertical=1 for the floor/ceiling pair; for a closed box,
- *       swap h and Hs between the two calls so the walls meet on the diagonals.
+ *       By default (fan 1) that is the 2001 look: two planes whose rays fill the frame
+ *       top to bottom, meeting at a vertical seam about 2·h/far wide (vertical=1 turns it 90°).
  *       Art y → rays down the wall, art x → flight along the track.
  *       Each pixel integrates its own footprint along the track (about one tap per texel,
  *       at most `taps` ≤ 32, default 8, 4 reads each), so the vanishing point glows
  *       instead of aliasing while magnified areas cost a single filtered read.
  *       smear widens that integral (slit width / shutter time) for softer streaks.
  *       Increasing phase flies forward: art features rush out of the vanishing point.
- *       fan 0 spaces the art's rows evenly in ray slope (a flat wall of height Hs);
- *       fan 1 spaces them evenly in angle, so the rays fill the frame top to bottom.
- *       2001 look: one call, vertical=0, fan=1 → two planes meeting at a vertical seam.
+ *       fan (default 1) spaces the art's rows evenly in ray angle. fan 0 instead gives a
+ *       flat wall of height Hs (Hs is ignored at fan 1), leaving black above and below.
+ *       For a closed box use fan 0 with a second call at vertical=1, swapping h and Hs
+ *       between the calls so the walls meet on the diagonals.
  *   timeTunnel(art, R, near, far, travel, phase, expo, twist, spin, smear, taps)  src
  *       The same exposure on a cylinder of radius R (Doctor Who, 1973 titles).
  *       Art y wraps around the tunnel; twist = turns per e-fold of depth (a log spiral),
@@ -217,7 +218,7 @@
       { type: 'float', name: 'vertical', default: 0.0 },
       { type: 'float', name: 'smear', default: 0.0 },
       { type: 'float', name: 'taps', default: 8.0 },
-      { type: 'float', name: 'fan', default: 0.0 },
+      { type: 'float', name: 'fan', default: 1.0 },
     ],
     // Each screen pixel sees the art through the slit over a stretch of the track. That
     // stretch is computed analytically and integrated with `taps` stratified samples, so

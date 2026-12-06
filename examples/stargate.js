@@ -27,11 +27,9 @@ const fly = () => {
 }
 
 // One wall pair, left and right, meeting at a vertical seam (its width ≈ 2·h/far).
-// fan = 1 spaces the art's rows evenly by ray angle, so the rays fill the frame
-// top to bottom; fan = 0 is a flat wall of height Hs, which leaves a bow-tie of
-// black above and below. Hs only matters when fan < 1.
-const h = 0.02, fan = 1
-stargate(o1, h, h * 0.75, 0.008, 3, travel, fly, 0.7, 0, 0, 12, fan)
+// The rays fill the frame top to bottom (the default fan = 1); Hs only matters with fan < 1.
+const h = 0.02
+stargate(o1, h, h * 0.75, 0.008, 3, travel, fly, 0.7, 0, 0, 12)
   .out(o0)
 
 // Light persistence: each frame keeps a slightly enlarged, dimmed copy of the last one,

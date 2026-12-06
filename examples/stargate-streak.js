@@ -1,5 +1,5 @@
 // Title sequence: a streaked title flies out of the 2001 stargate corridor.
-//   o1 art · o0 corridor (stargate, fan = 1) · o3 title (hydra-text) · o2 composite (shown)
+//   o1 art · o0 corridor (stargate) · o3 title (hydra-text) · o2 composite (shown)
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.2/hydra-scanimate.js')
 await loadScript('https://cdn.jsdelivr.net/gh/geikha/hyper-hydra@2c62e3f244091a121c5aa6aa6237c2b723ed6a21/hydra-text.js')
 
@@ -11,7 +11,7 @@ noise(80, 0).scale(1, 160, 1).thresh(0.3, 0.15)
 
 const travel = 4
 const fly = () => time * 0.12 * travel
-stargate(o1, 0.02, 0.015, 0.008, 3, travel, fly, 0.7, 0, 0, 12, 1)
+stargate(o1, 0.02, 0.015, 0.008, 3, travel, fly, 0.7, 0, 0, 12)
   .out(o0)
 
 // Title move, repeating every 6 s: flies in from the vanishing point for 4 s, then holds.
