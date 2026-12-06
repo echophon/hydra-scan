@@ -1,5 +1,5 @@
 // Trumbull Stargate corridor (o0) and a Superman-style truck streak (o2), side by side.
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.2/hydra-scanimate.js')
 
 // Op-art on the sliding glass: height variation → rays, width variation → flight
 osc(90, 0, 1.4).rotate(Math.PI / 2).thresh(0.55, 0.05)

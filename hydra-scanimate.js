@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.1/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.2/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -32,7 +32,7 @@
  *       fade 0 = hard box … 1 = variac fade to black.
  *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
- *   timeHistory.record(o0, { frames: 64, scale: 1 })
+ *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
  *       Memory ≈ frames · W · H · scale² · 4 bytes. Returns the atlas size in MB.
  *       If the atlas would exceed MAX_TEXTURE_SIZE, scale is lowered to fit (with a warning).
@@ -53,7 +53,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.1.1'
+  const VERSION = '0.1.2'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -308,7 +308,7 @@
     }
     stop()
     const K = Math.max(3, Math.floor(opts.frames || 64))
-    let scale = opts.scale || 1
+    let scale = opts.scale || 0.5
     const ow = output.fbos[0].width || (H && H.width) || 1280
     const oh = output.fbos[0].height || (H && H.height) || 720
     const cols = Math.ceil(Math.sqrt(K))
