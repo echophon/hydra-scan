@@ -93,6 +93,7 @@ Headless Chromium on Linux renders WebGL in software (SwiftShader). It shows tha
 | [`notes/09-vector-displays.md`](notes/09-vector-displays.md) | *Round 2.* Vectrex, Atari DVG/AVG, Cinematronics, E&S Picture System, Larry Cuba; deflection slew and dwell model |
 | [`notes/10-audio-xy-oscilloscope.md`](notes/10-audio-xy-oscilloscope.md) | *Round 2.* Oscilloscope music (Fenderson, Raber), Web Audio capture design, Hydra's audio internals |
 | [`notes/11-camera-techniques.md`](notes/11-camera-techniques.md) | *Round 2.* Marey/Muybridge/Edgerton chronophotography, Gilbreth and Mili light painting, rotate/pan/zoom streaks |
+| [`notes/12-lzx-industries.md`](notes/12-lzx-industries.md) | *Round 3.* LZX Industries (Visual Cortex, Expedition, Gen3, Videomancer SDK): voltage-as-coordinate, the frequency doubler, sync-locked oscillators, soft keys; 12 composable Hydra proposals (`.fold`, `scanOsc`, `.key`, `.remap`, …) |
 
 The full source lists are in the notes; this document cites them by note number.
 
