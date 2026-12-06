@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.2/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.2.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -46,6 +46,31 @@
  *       Box-integral truck streak: K taps (≤128), Z<0 trails outward,
  *       fade 0 = hard box … 1 = variac fade to black.
  *
+ * ─── Whitney differential dynamics (John Whitney, Digital Harmony 1980) ─────
+ *   Point i of n moves at i× the base rate: phase = fract(ratio·i) (Whitney's STEP).
+ *   At ratio = p/q the points fall into q groups; just off it they curl into spirals.
+ *   Shared tail arguments: spot (Gaussian σ, height units), glow (3σ halo), gain
+ *   (film curve 1−e^(−gain·light)), expo + strobe (open shutter: strobe ≤ 16 samples over
+ *   `expo` of ratio behind the current one), cx, cy (centre). Output is white; use .color().
+ *   whitney(n, ratio, radius, td, spot, glow, gain, expo, strobe, cx, cy)       src
+ *       Polar field (COLUMNBC): angle 2π·td·ratio·i, radius radius·i/n. Each pixel reads
+ *       only the points on nearby rings, so cost depends on spot size, not n.
+ *   arabesque(n, ratio, radius, span, mx, my, spot, glow, gain, expo, strobe, cx, cy)  src
+ *       Arabesque (1975): points on a circle pushed right by i·ratio, wrapping in a field
+ *       span·radius wide; ratio = 1/q gives q circles. mx/my = polarity switch.
+ *   whitneyRose(n, ratio, td, rd, radius, spot, glow, gain, expo, strobe, cx, cy)  src
+ *       TD/RD pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i); td = rd is a circle
+ *       tangent to the centre, otherwise roses r = sin((rd/td)θ).
+ *   whitneyLissajous(n, ratio, a, b, c, phase, radius, persp, spot, glow, gain, expo, strobe, cx, cy)  src
+ *       Points along an invisible 3D Lissajous (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ),
+ *       perspective persp (near side grows by 1/(1−persp)); phase tumbles the figure.
+ *   arabesque, whitneyRose and whitneyLissajous loop over every point (n ≤ 1024):
+ *   cost ∝ n·strobe. Measured on an M2 Max at 1080p, one output: n·strobe ≈ 1000 holds 60 fps;
+ *   budget about a quarter of that on a base M1.
+ *   hydraScanimate.tonic(rate, Q, pull, offset)  → () => ratio
+ *       Runs at `rate` cycles/s but slows near every p/q with q ≤ Q so resonances hold
+ *       (pull 0 = linear … 1 = momentary stop). Never reverses.
+ *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
@@ -68,7 +93,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.1.2'
+  const VERSION = '0.2.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -372,6 +397,195 @@
     `,
   })
 
+  // ── Whitney differential dynamics (research/notes/06) ────────────────────
+  // Point i of n moves at i× the base rate: its phase is fract(ratio·i). At ratio = p/q
+  // the points fall into q classes (q spokes/rows/copies); near it they curl into spirals.
+  // All four share: spot = Gaussian σ (height units), glow = 3σ halo, gain = film-curve
+  // exposure (1 − e^(−gain·light)), and an exposure window: `strobe` samples spread over
+  // `expo` of ratio behind the current one (Whitney's open shutter / strobed cam machine).
+  const WHITNEY_SPOT = `
+        vec2 d = p - q; float r2 = d.x * d.x + d.y * d.y;
+        acc += exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2);`
+  const WHITNEY_HEAD = `
+      float TAU = 6.2831853;
+      vec2 p = _st - vec2(cx, cy);
+      p.x *= resolution.x / resolution.y;
+      float sig = max(spot, 1e-4);
+      float reach = sig * (glow > 0.0 ? 9.0 : 3.5);
+      float k1 = 0.5 / (sig * sig), k2 = k1 / 9.0;
+      float M = clamp(floor(strobe), 1.0, 16.0);
+      float acc = 0.0;`
+  const WHITNEY_TAIL = `
+      return vec4(vec3(1.0 - exp(-gain * acc)), 1.0);`
+  const whitneyStrobe = (body) => `
+      for (int m = 0; m < 16; m++) {
+        float fm = float(m);
+        if (fm >= M) break;
+        float s = fract(ratio - expo * fm / max(M - 1.0, 1.0));
+        ${body}
+      }`
+  const whitneyCommon = [
+    { type: 'float', name: 'spot', default: 0.004 },
+    { type: 'float', name: 'glow', default: 0.5 },
+    { type: 'float', name: 'gain', default: 1.5 },
+    { type: 'float', name: 'expo', default: 0.0 },
+    { type: 'float', name: 'strobe', default: 1.0 },
+    { type: 'float', name: 'cx', default: 0.5 },
+    { type: 'float', name: 'cy', default: 0.5 },
+  ]
+
+  // Digital Harmony ch. XII "COLUMNBC": point i at angle 2π·td·ratio·i, radius radius·i/n.
+  // Radius is monotone in i, so each pixel only visits the points whose ring it is near.
+  setFunction({
+    name: 'whitney',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'n', default: 360 },
+      { type: 'float', name: 'ratio', default: 0.0 },
+      { type: 'float', name: 'radius', default: 0.45 },
+      { type: 'float', name: 'td', default: 1.0 },
+      ...whitneyCommon,
+    ],
+    glsl: WHITNEY_HEAD + `
+      float N = clamp(floor(n), 1.0, 100000.0);
+      float dr = radius / N;
+      float i0 = floor(length(p) / dr + 0.5);
+      float W = min(ceil(reach / dr), 96.0);
+      ` + whitneyStrobe(`
+        float ts = fract(td * s);
+        for (int j = 0; j < 193; j++) {
+          float fj = float(j);
+          if (fj > 2.0 * W) break;
+          float i = i0 - W + fj;
+          if (i < 1.0 || i > N) continue;
+          float a = TAU * fract(ts * i);
+          vec2 q = (dr * i) * vec2(cos(a), sin(a));` + WHITNEY_SPOT + `
+        }`) + WHITNEY_TAIL,
+  })
+
+  // Arabesque (1975) root action: n points on a circle, point i pushed right by i·ratio of the
+  // field width span·radius, wrapping at its edge. mx/my = Whitney's polarity switch (+1 → −1).
+  setFunction({
+    name: 'arabesque',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'n', default: 360 },
+      { type: 'float', name: 'ratio', default: 0.0 },
+      { type: 'float', name: 'radius', default: 0.3 },
+      { type: 'float', name: 'span', default: 3.0 },
+      { type: 'float', name: 'mx', default: 1.0 },
+      { type: 'float', name: 'my', default: 1.0 },
+      ...whitneyCommon,
+    ],
+    glsl: WHITNEY_HEAD + `
+      float N = clamp(floor(n), 1.0, 1024.0);
+      float R = max(span * radius, 1e-4);
+      float da = TAU / N;
+      vec2 w = vec2(cos(da), sin(da));
+      ` + whitneyStrobe(`
+        vec2 z = vec2(w.y, -w.x);           // angle −90° + 360°/n (point 1)
+        for (int k = 0; k < 1024; k++) {
+          float i = float(k) + 1.0;
+          if (i > N) break;
+          float y = my * radius * z.y;
+          if (abs(p.y - y) < reach) {
+            float x = mx * (mod(radius * z.x + R * fract(s * i) + 0.5 * R, R) - 0.5 * R);
+            vec2 q = vec2(x, y);` + WHITNEY_SPOT + `
+          }
+          z = vec2(z.x * w.x - z.y * w.y, z.x * w.y + z.y * w.x);
+        }`) + WHITNEY_TAIL,
+  })
+
+  // Whitney's TD/RD differential pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i).
+  // td = rd gives r = sin θ, "a simple circle tangent to the center" on the table's diagonal;
+  // other pairs trace roses r = sin((rd/td)·θ). Brute force over n (≤ 1024) with a ring reject.
+  setFunction({
+    name: 'whitneyRose',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'n', default: 360 },
+      { type: 'float', name: 'ratio', default: 0.0 },
+      { type: 'float', name: 'td', default: 1.0 },
+      { type: 'float', name: 'rd', default: 3.0 },
+      { type: 'float', name: 'radius', default: 0.45 },
+      ...whitneyCommon,
+    ],
+    glsl: WHITNEY_HEAD + `
+      float N = clamp(floor(n), 1.0, 1024.0);
+      float rho = length(p);
+      ` + whitneyStrobe(`
+        // Phases advance by a fixed angle per point, so step them with complex rotators (no sin/cos in the loop)
+        float ts = TAU * fract(td * s), rs = TAU * fract(rd * s);
+        vec2 wt = vec2(cos(ts), sin(ts)), wr = vec2(cos(rs), sin(rs));
+        vec2 zt = wt, zr = wr;
+        for (int k = 0; k < 1024; k++) {
+          if (float(k) >= N) break;
+          float r = radius * zr.y;
+          if (abs(rho - abs(r)) < reach) {
+            vec2 q = r * zt;` + WHITNEY_SPOT + `
+          }
+          zt = vec2(zt.x * wt.x - zt.y * wt.y, zt.x * wt.y + zt.y * wt.x);
+          zr = vec2(zr.x * wr.x - zr.y * wr.y, zr.x * wr.y + zr.y * wr.x);
+        }`) + WHITNEY_TAIL,
+  })
+
+  // Matrix-style "clustering and dispersal" along an invisible 3D Lissajous: point i at curve
+  // parameter φ = 2π·ratio·i, P = (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ), perspective persp.
+  // phase sweeps the x:y phase (the figure tumbles). Integer a, b, c close the curve. Brute force over n (≤ 1024) with an x-band reject.
+  setFunction({
+    name: 'whitneyLissajous',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'n', default: 360 },
+      { type: 'float', name: 'ratio', default: 0.0 },
+      { type: 'float', name: 'a', default: 3.0 },
+      { type: 'float', name: 'b', default: 2.0 },
+      { type: 'float', name: 'c', default: 1.0 },
+      { type: 'float', name: 'phase', default: 0.0 },
+      { type: 'float', name: 'radius', default: 0.33 },
+      { type: 'float', name: 'persp', default: 0.2 },
+      ...whitneyCommon,
+    ],
+    glsl: WHITNEY_HEAD + `
+      float N = clamp(floor(n), 1.0, 1024.0);
+      ` + whitneyStrobe(`
+        float fa = TAU * a, fb = TAU * b, fc = TAU * c;
+        vec2 wa = vec2(cos(fa * s), sin(fa * s)), wb = vec2(cos(fb * s), sin(fb * s)), wc = vec2(cos(fc * s), sin(fc * s));
+        // point 1; y is offset by π/4 + 2π·phase so integer a:b pairs don't fold back on themselves
+        float yb = fb * s + 0.7853982 + TAU * phase;
+        vec2 za = wa, zb = vec2(cos(yb), sin(yb)), zc = wc;
+        for (int k = 0; k < 1024; k++) {
+          if (float(k) >= N) break;
+          float g = 1.0 / (1.0 + persp * zc.y);
+          float x = radius * g * za.y;
+          if (abs(p.x - x) < reach) {
+            vec2 d = p - vec2(x, radius * g * zb.y);
+            float r2 = d.x * d.x + d.y * d.y;
+            acc += g * (exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2));      // nearer = brighter
+          }
+          za = vec2(za.x * wa.x - za.y * wa.y, za.x * wa.y + za.y * wa.x);
+          zb = vec2(zb.x * wb.x - zb.y * wb.y, zb.x * wb.y + zb.y * wb.x);
+          zc = vec2(zc.x * wc.x - zc.y * wc.y, zc.x * wc.y + zc.y * wc.x);
+        }`) + WHITNEY_TAIL,
+  })
+
+  // Tonic gravity (note 06 §5.1): a ratio that runs at `rate` cycles/s but slows near every
+  // fraction p/q with q ≤ Q, so resonances hold long enough to read. pull 0 = linear,
+  // 1 = momentary stop at each node. Never reverses. Use as whitney(360, tonic(1/90)).
+  const tonic = (rate = 1 / 60, Q = 6, pull = 0.9, offset = 0) => () => {
+    const x = (G.time || 0) * rate + offset
+    const base = Math.floor(x)
+    const f = x - base
+    let best = 0
+    let bd = f
+    for (let q = 1; q <= Q; q++) {
+      const pq = Math.round(f * q) / q
+      if (Math.abs(f - pq) < Math.abs(bd)) { bd = f - pq; best = pq }
+    }
+    const w = 1 / (6 * Q * Q)
+    return base + best + bd * (1 - pull * Math.exp(-(bd / w) * (bd / w)))
+  }
+
   // ── frame history & time maps ────────────────────────────────────────────
   const state = { atlas: null, K: 0, cols: 1, rows: 1, tw: 1, th: 1, head: 0, frames: 0, output: null, hadOwnTick: false, ownTick: null }
   let copy = null
@@ -491,6 +705,6 @@
 
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
-  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak slit timeHistory .timeMap`)
+  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic }
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous slit timeHistory .timeMap`)
 })()
