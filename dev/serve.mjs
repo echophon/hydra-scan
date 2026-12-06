@@ -2,7 +2,7 @@
 //   node dev/serve.mjs [port]   → http://localhost:8787/  (harness)
 // The extension is also reachable from the online editor at http://localhost:8787/hydra-scanimate.js
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,6 +16,12 @@ createServer(async (req, res) => {
   const file = normalize(join(root, path))
   const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
   if (!file.startsWith(root)) { res.writeHead(403, headers).end(); return }
+  if (path === '/examples/') {
+    // Example list for the harness nav: every examples/*.js, without the extension
+    const names = (await readdir(join(root, 'examples'))).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort()
+    res.writeHead(200, { ...headers, 'Content-Type': 'application/json' }).end(JSON.stringify(names))
+    return
+  }
   try {
     const body = await readFile(file)
     res.writeHead(200, { ...headers, 'Content-Type': types[extname(file)] || 'application/octet-stream' }).end(body)
