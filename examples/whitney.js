@@ -4,7 +4,7 @@
 //   fall into q spokes; just off it they curl into q-armed spirals.
 //   hydraScanimate.tonic(rate, Q, pull) gives a ratio that slows down at every p/q (q ≤ Q).
 //   o0 tonic drift · o1 canon (three delayed colour copies) · o2 open shutter · o3 td = 2, n = 2000
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.2.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.3.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 // One full cycle every 120 s, easing into each resonance so it holds long enough to read

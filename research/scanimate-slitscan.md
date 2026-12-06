@@ -247,16 +247,16 @@ All rows below come from source or from measurement.
 
 ### 5.5 Vector beam (round 2) [notes 06, 07, 09, 10]
 
-Only the Whitney rows (🧪, v0.2.0) are built; the rest of §5.5–5.7 is design. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
+The Whitney rows (v0.2.0) and the oscillograph rows (v0.3.0) are built (🧪); the rest of §5.5–5.7 is design. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
 
 | Technique | Proposed route | Status |
 |---|---|---|
 | Whitney differential dynamics: point i at phase `i·step` (spiral, line, circle families; *Arabesque*) | `whitney(n, ratio, radius, td, …)` (v0.2.0): inverse-index gather, cost set by spot width, not n (n = 2000 holds 60 fps at 1080p on an M2 Max); `arabesque(…)` brute force with a row reject | ✅ T2 🧪 |
 | Whitney rose / Lissajous orbits per element | `whitneyRose(n, ratio, td, rd, …)` (TD/RD pair; td = rd gives Whitney's tangent circle), `whitneyLissajous`: brute force with complex rotators; n·strobe ≈ 1000 holds 60 fps at 1080p on an M2 Max | ✅ T2 🧪 |
 | Whitney's cam machine: strobed open-shutter exposure | `expo`, `strobe` arguments on all four (≤ 16 samples inside one frame); `hydraScanimate.tonic()` eases ratio into resonances | ✅ T2 🧪 |
-| Lissajous / damped harmonograph with dwell glow | `lissajous(…)`, `harmonograph(…, dwell, n, beam, gain)`: N-segment erf kernel; `dwell` switches pen-and-ink and light | ✅ T2 **[derived 07 §8]** |
-| Laposky oscillons: waveform morph, AM/FM, polar sweep, distortion, exposure window | `oscillon(fx, fy, phase, shape, modf, am, fm, circ, rot, drive, expo, n, beam, gain)` | ✅ T2 **[derived 07 §8.3]** |
-| Laposky's colour: a rotating filter wheel in front of a white P4 tube (colour by screen position and time, not by signal) | per-sample filter colour inside the loop: `wheel, sectors, hueRate` | ✅ T2 **[derived 07 §8.4]** |
+| Lissajous / damped harmonograph with dwell glow | `lissajous(…)`, `harmonograph(…)` (v0.3.0): exact erf segment kernel; `dwell` switches pen-and-ink and light; harmonograph stops each pixel once the decaying envelope is inside it | ✅ T2 🧪 |
+| Laposky oscillons: waveform morph, AM/FM, polar sweep, distortion, exposure window | `oscillon(fx, fy, phase, shape, modf, am, fm, circ, drive, expo, wheel, …)` (v0.3.0) | ✅ T2 🧪 |
+| Laposky's colour: a rotating filter wheel in front of a white P4 tube (colour by screen position and time, not by signal) | `oscillon`'s `wheel`: per-sample R/B/G sector colour from a fixed off-screen hub (hub, size and sector count are [uncertain] in the sources, fixed at 12 here) | ✅ T2 🧪 |
 | Vector display: display list → DVG/AVG/RC generator → slew-limited deflection → bright endpoints | `vectorList` JS simulator → data texture → `vectors(list, count, beam, gain, endGlow, tau)` gather (M ≲ 100) or `vectorBeam` regl splat | 🟡 T3 **[derived 09 §6]** |
 | E&S draw-time budget (15.7·L + 3.0 µs per vector) → flicker under load | the simulator stretches refresh when over budget | ✅ T3 **[derived 09]** |
 | Vectrex plastic colour overlay | `.vxOverlay(tex, ambient)`: multiply plus ambient tint | ✅ T1/T2 |
@@ -470,15 +470,15 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 
 ## 10. Recommended next steps
 
-1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.2.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
+1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.3.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`, `lissajous`, `harmonograph`, `oscillon`, `.phosphor()`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
 2. **Build the "Scanimate instrument" layer** (gap iii-7): 5 sections, initial and final states, one ramp trigger, beam-time oscillators (iii-2). That turns the primitives into the performative workflow.
 3. **Run §9.5 on a Mac** before investing in tier 4.
 4. **Tier 4 prototype in a fork:** half-float outputs (§8.1) first, since it fixes the stall for everything; then `o.history()` on WebGL2. Talk to the hydra-synth maintainers about #186/#191 (removing regl, pluggable renderer), since history and float support should land after those settle.
 5. **Study DiMattina** (Ramsey Nasser) before building the geometry pass. It is direct prior art for §8.3.
 
 **Round 2 build order** (cheapest and most distinctive first; all T2 unless noted):
-1. ~~**`whitney()`** with inverse-index gather (note 06 §5.1)~~ Done in v0.2.0, with `arabesque`, `whitneyRose`, `whitneyLissajous` and `tonic`. Still to do: the **shared beam kernel** (note 07 §3.5), i.e. dwell-weighted segments rather than points.
-2. **`lissajous` / `harmonograph` / `oscillon`** on that kernel, with computed persistence and the Laposky wheel.
+1. ~~**`whitney()`** with inverse-index gather (note 06 §5.1)~~ Done in v0.2.0, with `arabesque`, `whitneyRose`, `whitneyLissajous` and `tonic`. 
+2. ~~**Shared beam kernel**, `lissajous` / `harmonograph` / `oscillon`, `.phosphor()`~~ Done in v0.3.0 (persistence is still per-frame; computed afterglow is next).
 3. **`.persist()` with dithered rounding** and **`.halo()`** (note 08 §6). These improve every existing instrument's trails. Verify the dither fix on real GPUs first, since it depends on stores rounding to nearest.
 4. **`pathStreak`** (note 11 §3.5), a small generalisation of `zoomStreak`.
 5. **T3:** `.chrono()` on the history atlas; then the data-texture transport shared by `vectorList` → `vectors()` and `xyAudio` → `xyScope()`.

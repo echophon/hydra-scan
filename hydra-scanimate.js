@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.2.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.3.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -71,6 +71,28 @@
  *       Runs at `rate` cycles/s but slows near every p/q with q ≤ Q so resonances hold
  *       (pull 0 = linear … 1 = momentary stop). Never reverses.
  *
+ * ─── Oscillograph beam (Laposky, Bute, harmonograph) ────────────────────────
+ *   The beam follows a path; each segment adds the exact integral of a moving Gaussian,
+ *   so brightness per unit length ∝ time the beam spends there (turning points glow,
+ *   jumps are faint) and joints add up without beading. Output is LINEAR light that can
+ *   exceed 1: chain .phosphor() (or .color()) to display it.
+ *   Shared tail: size (≈ figure height), n (segments), beam (σ in px), dwell (1 = light
+ *   on a CRT / open shutter, 0 = pen and ink: even line weight), gain, cx, cy.
+ *   lissajous(a, b, phase, rot, size, n, beam, dwell, gain, cx, cy)              src
+ *       x = sin(a·t + phase), y = sin(b·t) over one period.
+ *   harmonograph(f1, f2, f3, f4, p1, p2, p3, p4, damp, turns, size, n, beam, dwell, gain, cx, cy)  src
+ *       Two damped pendulums per axis, drawn from release for `turns` cycles. Default
+ *       dwell 0 (ink). Pixels stop once the decaying envelope is inside them, so the
+ *       outer area is cheap. Light-mode brightness uses an approximate mean speed.
+ *   oscillon(fx, fy, phase, shape, modf, am, fm, circ, drive, expo, wheel, size, n, beam, dwell, gain, cx, cy)  src
+ *       Laposky's vocabulary: shape 0 sine · 1 tri · 2 saw · 3 square; modf/am/fm third
+ *       oscillator; circ 1 = polar sweep; drive = tanh; expo = long exposure over a
+ *       drifting phase; wheel = rotation of his R/B/G filter wheel (0 = white).
+ *   .phosphor(k, r, g, b)                                         color
+ *       1 − e^(−k·light·tint). Default P1 green (.25 1 .35); P11 blue .3 .5 1; P4 white 1 1 1.
+ *   Cost ∝ n per pixel (oscillon ≈ 2× lissajous per segment). Measured on an M2 Max,
+ *   each example (four outputs at 1280×720) holds 60 fps.
+ *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
@@ -93,7 +115,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.2.0'
+  const VERSION = '0.3.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -586,6 +608,221 @@
     return base + best + bd * (1 - pull * Math.exp(-(bd / w) * (bd / w)))
   }
 
+  // ── Oscillograph beam (Laposky, Bute, harmonograph; research/notes/07 §3) ──
+  // The beam follows a path r(t). Each straight segment q0→q1 contributes the exact
+  // integral of a moving Gaussian: g(across)·[Φ(along/σ) − Φ((along−ℓ)/σ)]/ℓ, so
+  // brightness per unit length ∝ time spent there (1/speed) and joints add up exactly.
+  // BEAM_SEG expects: p (pixel), q0, q1, sig, is2 = 1/σ², reach; it adds to Ls (path
+  // length) and sets K (kernel per unit charge). Callers accumulate eL += K·I (light)
+  // and eI += K·ℓ·I (ink) and finish with BEAM_MIX.
+  const BEAM_SEG = `
+          vec2 dq = q1 - q0;
+          float l = length(dq);
+          Ls += l;
+          vec2 u = l > 1e-7 ? dq / l : vec2(1.0, 0.0);
+          vec2 rr = p - q0;
+          float al = dot(rr, u), ac = rr.x * u.y - rr.y * u.x;
+          float K = 0.0;
+          if (abs(ac) < reach && al > -reach && al < l + reach) {
+            float gx = exp(-0.5 * ac * ac * is2);
+            if (l > 0.25 * sig) {
+              vec2 z = vec2(al, al - l) * (0.70710678 / sig);
+              vec2 sz = sign(z), az = abs(z);
+              vec2 w = 1.0 + (0.278393 + (0.230389 + (0.000972 + 0.078108 * az) * az) * az) * az;
+              w *= w;
+              vec2 ef = sz - sz / (w * w);                 // erf, Abramowitz–Stegun-type fit
+              K = gx * 0.5 * (ef.x - ef.y) / l;
+            } else {
+              K = gx * exp(-0.5 * al * al * is2) * (0.39894228 / sig);   // stationary spot
+            }
+          }`
+  const BEAM_HEAD = `
+      vec2 p = _st - vec2(cx, cy);
+      p.x *= resolution.x / resolution.y;
+      float sig = max(beam, 0.3) / resolution.y;
+      float is2 = 1.0 / (sig * sig);
+      float reach = 4.0 * sig;
+      float Ls = 0.0;`
+  // light: (mean segment length)·ΣK → 1 on a line at constant speed, >1 where the beam slows.
+  // ink: ΣK·ℓ → 1 everywhere along the line (a pen deposits per unit length).
+  const BEAM_MIX = (eL, eI) => `mix(${eI}, ${eL} * Ls / N, dwell) * gain`
+  const beamTail = [
+    { type: 'float', name: 'size', default: 0.9 },
+    { type: 'float', name: 'n', default: 200 },
+    { type: 'float', name: 'beam', default: 1.5 },
+    { type: 'float', name: 'dwell', default: 1.0 },
+    { type: 'float', name: 'gain', default: 0.6 },
+    { type: 'float', name: 'cx', default: 0.5 },
+    { type: 'float', name: 'cy', default: 0.5 },
+  ]
+  const ROT = (z, w) => `${z} = vec2(${z}.x * ${w}.x - ${z}.y * ${w}.y, ${z}.x * ${w}.y + ${z}.y * ${w}.x);`
+
+  // x = sin(a·t + phase), y = sin(b·t), one period of t, n segments.
+  setFunction({
+    name: 'lissajous',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'a', default: 3.0 },
+      { type: 'float', name: 'b', default: 2.0 },
+      { type: 'float', name: 'phase', default: 0.0 },
+      { type: 'float', name: 'rot', default: 0.0 },
+      ...beamTail,
+    ],
+    glsl: BEAM_HEAD + `
+      if (length(p) > 0.71 * size + reach) return vec4(0.0, 0.0, 0.0, 1.0);
+      p = vec2(cos(rot) * p.x + sin(rot) * p.y, -sin(rot) * p.x + cos(rot) * p.y);
+      float N = clamp(floor(n), 2.0, 1024.0);
+      float dt = 6.2831853 / N, A = 0.5 * size;
+      vec2 wa = vec2(cos(a * dt), sin(a * dt)), wb = vec2(cos(b * dt), sin(b * dt));
+      vec2 za = vec2(cos(phase), sin(phase)), zb = vec2(1.0, 0.0);
+      vec2 q0 = A * vec2(za.y, zb.y);
+      float eL = 0.0, eI = 0.0;
+      for (int k = 0; k < 1024; k++) {
+        if (float(k) >= N) break;
+        ${ROT('za', 'wa')} ${ROT('zb', 'wb')}
+        vec2 q1 = A * vec2(za.y, zb.y);` + BEAM_SEG + `
+        eL += K; eI += K * l;
+        q0 = q1;
+      }
+      return vec4(vec3(` + BEAM_MIX('eL', 'eI') + `), 1.0);`,
+  })
+
+  // Lateral harmonograph: x = e^(−damp·u)·(sin(2π f1 u + p1) + sin(2π f2 u + p2))/2, y likewise
+  // with f3, f4, p3, p4, drawn from release (u = 0) for `turns` cycles: one long exposure.
+  // dwell 0 = pen and ink (even line), 1 = light pendulum (hot, slow centre).
+  setFunction({
+    name: 'harmonograph',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'f1', default: 2.0 },
+      { type: 'float', name: 'f2', default: 3.0 },
+      { type: 'float', name: 'f3', default: 3.0 },
+      { type: 'float', name: 'f4', default: 2.0 },
+      { type: 'float', name: 'p1', default: 0.0 },
+      { type: 'float', name: 'p2', default: 0.3 },
+      { type: 'float', name: 'p3', default: 1.5708 },
+      { type: 'float', name: 'p4', default: 0.9 },
+      { type: 'float', name: 'damp', default: 0.18 },
+      { type: 'float', name: 'turns', default: 10.0 },
+      ...beamTail.map((x) => x.name === 'n' ? { ...x, default: 1024 } : x.name === 'dwell' ? { ...x, default: 0.0 } : x),
+    ],
+    glsl: BEAM_HEAD + `
+      if (length(p) > 0.71 * size + reach) return vec4(0.0, 0.0, 0.0, 1.0);
+      float N = clamp(floor(n), 2.0, 2048.0);
+      float du = turns / N, TAU = 6.2831853;
+      vec2 w1 = vec2(cos(TAU * f1 * du), sin(TAU * f1 * du)), w2 = vec2(cos(TAU * f2 * du), sin(TAU * f2 * du));
+      vec2 w3 = vec2(cos(TAU * f3 * du), sin(TAU * f3 * du)), w4 = vec2(cos(TAU * f4 * du), sin(TAU * f4 * du));
+      vec2 z1 = vec2(cos(p1), sin(p1)), z2 = vec2(cos(p2), sin(p2));
+      vec2 z3 = vec2(cos(p3), sin(p3)), z4 = vec2(cos(p4), sin(p4));
+      float decay = exp(-damp * du), A = 0.25 * size;
+      vec2 q0 = A * vec2(z1.y + z2.y, z3.y + z4.y);
+      float eL = 0.0, eI = 0.0;
+      // The envelope only shrinks: once 2√2·A is inside this pixel's radius, no later segment reaches it.
+      float rho = length(p) - reach;
+      // Mean segment length in closed form (RMS speed × mean decay), so light mode needs no full pass.
+      float dk = damp * turns;
+      float lbar = du * 0.25 * size * TAU * sqrt(0.5 * (f1*f1 + f2*f2 + f3*f3 + f4*f4))
+                 * (dk > 1e-4 ? (1.0 - exp(-dk)) / dk : 1.0);
+      for (int k = 0; k < 2048; k++) {
+        if (float(k) >= N) break;
+        ${ROT('z1', 'w1')} ${ROT('z2', 'w2')} ${ROT('z3', 'w3')} ${ROT('z4', 'w4')}
+        A *= decay;
+        if (2.83 * A < rho) break;
+        vec2 q1 = A * vec2(z1.y + z2.y, z3.y + z4.y);` + BEAM_SEG + `
+        eL += K; eI += K * l;
+        q0 = q1;
+      }
+      return vec4(vec3(mix(eI, eL * lbar, dwell) * gain), 1.0);`,
+  })
+
+  // Laposky's oscillon vocabulary in one source. shape morphs both axes 0 sine → 1 triangle
+  // → 2 saw → 3 square; a modulator at modf (cycles per period) gives AM depth `am` and FM
+  // `fm` (cycles); circ blends XY with a polar sweep; drive is tanh distortion; expo widens
+  // the exposure over a drifting phase (0 = one sharp period … 1 = a translucent sheet).
+  // wheel > 0 puts Laposky's rotating filter wheel (R, B, G sectors) between tube and
+  // camera: colour depends on where the beam lands and on the wheel's angle at that moment;
+  // pass its rotation as a function (e.g. () => time * 0.05).
+  const WAVE = (x, out) => `
+          float ${out};
+          { float f = fract(${x});
+            float sn = sin(6.2831853 * f);
+            float tr = 1.0 - 4.0 * abs(fract(f + 0.25) - 0.5);
+            float sw = 2.0 * fract(f + 0.5) - 1.0;
+            float sq = f < 0.5 ? 1.0 : -1.0;
+            float sh = clamp(shape, 0.0, 3.0);
+            ${out} = sh < 1.0 ? mix(sn, tr, sh) : sh < 2.0 ? mix(tr, sw, sh - 1.0) : mix(sw, sq, sh - 2.0); }`
+  setFunction({
+    name: 'oscillon',
+    type: 'src',
+    inputs: [
+      { type: 'float', name: 'fx', default: 1.0 },
+      { type: 'float', name: 'fy', default: 2.0 },
+      { type: 'float', name: 'phase', default: 0.0 },
+      { type: 'float', name: 'shape', default: 0.0 },
+      { type: 'float', name: 'modf', default: 0.0 },
+      { type: 'float', name: 'am', default: 0.0 },
+      { type: 'float', name: 'fm', default: 0.0 },
+      { type: 'float', name: 'circ', default: 0.0 },
+      { type: 'float', name: 'drive', default: 0.0 },
+      { type: 'float', name: 'expo', default: 0.0 },
+      { type: 'float', name: 'wheel', default: 0.0 },
+      ...beamTail.map((x) => x.name === 'n' ? { ...x, default: 256 } : x),
+    ],
+    glsl: BEAM_HEAD + `
+      float TAU = 6.2831853;
+      float N = clamp(floor(n), 2.0, 1024.0);
+      float W = 1.0 + 3.0 * expo;                       // periods in the exposure
+      float A = 0.45 * size;
+      if (length(p) > 1.42 * A * (1.0 + abs(am)) + reach) return vec4(0.0, 0.0, 0.0, 1.0);
+      float dn = drive > 1e-3 ? 1.0 / ((1.0 - exp(-2.0 * drive)) / (1.0 + exp(-2.0 * drive))) : 1.0;
+      vec3 eL = vec3(0.0), eI = vec3(0.0);
+      vec2 q0 = vec2(0.0);
+      // wheel colour at this pixel (hub off-screen, bottom left; 12 sectors R, B, G …)
+      float hubAng = atan(p.y + 0.8, p.x + 1.1) / TAU;
+      for (int k = 0; k <= 1024; k++) {
+        float fk = float(k);
+        if (fk > N) break;
+        float uu = W * fk / N;                          // time in periods
+        float ph = phase / TAU + 0.15 * expo * uu;      // phase drifts during the exposure (cycles)
+        float m = sin(TAU * modf * uu);
+        ` + WAVE('fx * uu + ph + fm * m', 'wx') + WAVE('fy * uu + fm * m', 'wy') + `
+        vec2 xy = vec2(wx, wy) * (1.0 + am * m);
+        float ang = TAU * (fx * uu + ph);
+        vec2 pol = (0.6 + 0.4 * wy * (1.0 + am * m)) * vec2(cos(ang), sin(ang));
+        vec2 q1 = mix(xy, pol, circ);
+        if (drive > 1e-3) {
+          vec2 e2 = exp(-2.0 * drive * abs(q1));
+          q1 = sign(q1) * (1.0 - e2) / (1.0 + e2) * dn;
+        }
+        q1 *= A;
+        if (k > 0) {` + BEAM_SEG + `
+          vec3 F = vec3(1.0);
+          if (wheel > 0.0) {
+            float sct = mod(floor(fract(hubAng - wheel - 0.02 * expo * uu) * 12.0), 3.0);
+            F = sct < 0.5 ? vec3(1.0, 0.15, 0.1) : sct < 1.5 ? vec3(0.15, 0.3, 1.0) : vec3(0.1, 1.0, 0.25);
+          }
+          eL += K * F; eI += K * l * F;
+        }
+        q0 = q1;
+      }
+      return vec4(` + BEAM_MIX('eL', 'eI') + `, 1.0);`,
+  })
+
+  // Phosphor / film display curve for linear beam exposure: 1 − e^(−k·E·tint).
+  // Unequal tints make overexposed cores burn white with coloured halos.
+  // P1 green (default) .25 1 .35 · P11 blue .3 .5 1 · P4 white 1 1 1 · amber 1 .55 .15
+  setFunction({
+    name: 'phosphor',
+    type: 'color',
+    inputs: [
+      { type: 'float', name: 'k', default: 1.0 },
+      { type: 'float', name: 'r', default: 0.25 },
+      { type: 'float', name: 'g', default: 1.0 },
+      { type: 'float', name: 'b', default: 0.35 },
+    ],
+    glsl: `return vec4(1.0 - exp(-k * _c0.rgb * vec3(r, g, b)), 1.0);`,
+  })
+
   // ── frame history & time maps ────────────────────────────────────────────
   const state = { atlas: null, K: 0, cols: 1, rows: 1, tw: 1, th: 1, head: 0, frames: 0, output: null, hadOwnTick: false, ownTick: null }
   let copy = null
@@ -706,5 +943,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous slit timeHistory .timeMap`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor slit timeHistory .timeMap`)
 })()
