@@ -129,6 +129,14 @@
  *       Uses the chain's RED channel as a time map (0 = now, 1 = `depth` frames ago)
  *       and samples the recorded history with temporal interpolation.
  *       Reads at the screen position; transforms upstream shape the map, not the lookup.
+ *   <any chain>.chrono(K, every, decay, dx, dy, mode)              chain method
+ *       Chronophotography from the recorded history: K (≤ 32) exposures `every` frames apart,
+ *       weight decay^k, shifted (dx, dy) per exposure (Marey's moving plate). The chain's RED
+ *       channel scales `every` per pixel: solid(1) = uniform strobe, gradient()/osc() = a strobe
+ *       map. mode 0 plate (now + whatever was brighter before: no background fog), 1 mean
+ *       (long exposure), 2 lighten (max). Output is a normal colour: chain anything after it.
+ *       Like .timeMap it reads at the screen position (Hydra colour functions get no coordinate),
+ *       so coordinate transforms shape the strobe map; to move the result, .out() it and src() it.
  *   timeHistory.stop()                                            stop recording
  *   slit(x0, w, vertical)                                         src
  *       Column (or row) mask for strip-photo / photo-finish accumulators:
@@ -1136,8 +1144,75 @@
       () => Math.max(state.frames - 1, 0), () => state.tw, () => state.th)
   }
 
+  // Chronophotography (research/notes/11 §1): K exposures `every` frames apart from the recorded
+  // history, optionally shifted by (dx, dy) per exposure (Marey's moving plate). The chain's RED
+  // channel scales the interval per pixel (solid(1) = uniform strobe; any chain = a strobe map).
+  // mode 0 plate: the current frame plus only what was BRIGHTER in each past exposure, so a static
+  //               background doesn't fog (Marey's dark-ground condition, done as a key)
+  // mode 1 mean:  weighted average of the exposures (a box long exposure)
+  // mode 2 lighten: per-channel max (light-painting style, never saturates)
+  setFunction({
+    name: '_scaniChrono',
+    type: 'color',
+    inputs: [
+      { type: 'float', name: 'K', default: 8 },
+      { type: 'float', name: 'every', default: 4 },
+      { type: 'float', name: 'decay', default: 0.85 },
+      { type: 'float', name: 'dx', default: 0 },
+      { type: 'float', name: 'dy', default: 0 },
+      { type: 'float', name: 'mode', default: 0 },
+      { type: 'sampler2D', name: 'atlas', default: out0 },
+      { type: 'float', name: 'head', default: 0 },
+      { type: 'float', name: 'Kh', default: 3 },
+      { type: 'float', name: 'cols', default: 1 },
+      { type: 'float', name: 'rows', default: 1 },
+      { type: 'float', name: 'avail', default: 0 },
+      { type: 'float', name: 'tw', default: 1 },
+      { type: 'float', name: 'th', default: 1 },
+    ],
+    glsl: `
+      vec2 st = gl_FragCoord.xy / resolution.xy;
+      vec2 hp = 0.5 / vec2(tw, th);
+      vec2 g = vec2(cols, rows);
+      float lim = min(avail, Kh - 2.0);
+      float step_ = max(every, 0.0) * max(_c0.r, 0.0);
+      vec3 now = vec3(0.0), acc = vec3(0.0);
+      float ws = 0.0, w = 1.0;
+      for (int k = 0; k < 32; k++) {
+        float fk = float(k);
+        if (fk >= K) break;
+        float f = fk * step_;
+        if (f > lim) break;
+        float f0 = floor(f), a = f - f0;
+        vec2 q = st - fk * vec2(dx, dy);
+        float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+        vec2 qi = clamp(q, hp, 1.0 - hp);
+        float i0 = mod(head - f0 + Kh, Kh), i1 = mod(head - f0 - 1.0 + Kh, Kh);
+        vec3 v = mix(texture2D(atlas, (vec2(mod(i0, cols), floor(i0 / cols)) + qi) / g).rgb,
+                     texture2D(atlas, (vec2(mod(i1, cols), floor(i1 / cols)) + qi) / g).rgb, a) * inside;
+        if (k == 0) now = v;
+        if (mode < 0.5) acc += k == 0 ? v : w * max(v - now, 0.0);
+        else if (mode < 1.5) acc += w * v;
+        else acc = max(acc, w * v);
+        ws += w;
+        w *= decay;
+      }
+      if (mode > 0.5 && mode < 1.5) acc /= max(ws, 1e-4);
+      return vec4(acc, 1.0);
+    `,
+  })
+
+  // <chain>.chrono(K, every, decay, dx, dy, mode): needs timeHistory.record(...) first.
+  // Reads at the screen position: upstream transforms shape the strobe map, not the lookup.
+  proto.chrono = function (K = 8, every = 4, decay = 0.85, dx = 0, dy = 0, mode = 0) {
+    if (!state.atlas) console.warn(`${NAME}: .chrono() before timeHistory.record(...) — showing o0 until recording starts`)
+    return this._scaniChrono(K, every, decay, dx, dy, mode, atlasTex,
+      () => state.head, () => Math.max(state.K, 3), () => state.cols, () => state.rows,
+      () => Math.max(state.frames - 1, 0), () => state.tw, () => state.th)
+  }
+
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo slit timeHistory .timeMap`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo slit timeHistory .timeMap .chrono`)
 })()
