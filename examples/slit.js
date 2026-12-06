@@ -1,7 +1,7 @@
 // slit — a 1-pixel column (or row) mask for feedback accumulators. No frame history needed.
 //   slit(x0, w, vertical)       mask is 1 where x0 ≤ x ≤ x0 + w (with vertical=1, y instead of x)
 //   o0 source · o1 photo-finish (column, scrolls left) · o2 row strip (scrolls) · o3 sweeping scanner
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
 
 // Source: a bouncing ball and a spinning colour bar
 shape(40, 0.12, 0.01)

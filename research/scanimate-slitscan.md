@@ -247,7 +247,7 @@ All rows below come from source or from measurement.
 
 ### 5.5 Vector beam (round 2) [notes 06, 07, 09, 10]
 
-The Whitney rows (v0.2.0), the oscillograph rows (v0.3.0) and the persistence rows (v0.4.0) are built (🧪); the rest of §5.5–5.7 is design. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
+The Whitney rows (v0.2.0), the oscillograph rows (v0.3.0), the persistence rows (v0.4.0) and `pathStreak` (v0.5.0) are built (🧪); the rest of §5.5–5.7 is design. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
 
 | Technique | Proposed route | Status |
 |---|---|---|
@@ -279,7 +279,7 @@ The Whitney rows (v0.2.0), the oscillograph rows (v0.3.0) and the persistence ro
 | Fixed-plate chronophotography and stroboscopic multiple exposure (Marey, Edgerton) | `<chain>.chrono(K, every, decay, dx, dy, mode)` on the `timeHistory` atlas: K ≤ 32 taps in one sampler loop; `dx/dy` is Marey's image shift between exposures; modes plate, mean, lighten | ✅ T3 **[derived 11 §1.5]** |
 | Same, with feedback only | gate the input to every D-th frame | 🟡 T1 (fixed plate only) |
 | Light painting / long exposure (Gilbreth cyclegraphs, Mili and Picasso) | `lightPaint(prev, cam, th, soft, gain, decay, pulse, mode)`: max-hold is exact in 8 bits; additive is unbiased with dithered rounding; `pulse` gives Gilbreth's interrupter time-marks | ✅ T2 (max) / 🟡 T2 (additive) / ✅ T4 (exact additive) |
-| Rotate, pan and zoom-and-rotate streaks during an open shutter | `pathStreak(tex, K, zoom, rotate, panX, panY, fade, cx, cy)`, generalising `zoomStreak`; zoom + rotate is a log-spiral about a fixed point; adaptive K at the edges | ✅ T2 **[derived 11 §3]** |
+| Rotate, pan and zoom-and-rotate streaks during an open shutter | `pathStreak(tex, K, zoom, rotate, panX, panY, fade, strobe, cx, cy)` (v0.5.0): log-uniform zoom, taps adapt to each pixel's streak length (≈ r·√(σ²+ω²) + |pan|, ≤ 128), `strobe` for Marey-style discrete copies | ✅ T2 🧪 |
 | Rolling shutter, photo-finish | already covered: `.timeMap()` with a gradient, and `slit` | ✅ T1/T3 🧪 |
 
 ---
@@ -470,7 +470,7 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 
 ## 10. Recommended next steps
 
-1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.4.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`, `lissajous`, `harmonograph`, `oscillon`, `.phosphor()`, `.persist()`, `.hyperDecay()`, `.afterglow()`, `.halo()`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
+1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.5.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `pathStreak`, `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`, `lissajous`, `harmonograph`, `oscillon`, `.phosphor()`, `.persist()`, `.hyperDecay()`, `.afterglow()`, `.halo()`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
 2. **Build the "Scanimate instrument" layer** (gap iii-7): 5 sections, initial and final states, one ramp trigger, beam-time oscillators (iii-2). That turns the primitives into the performative workflow.
 3. **Run §9.5 on a Mac** before investing in tier 4.
 4. **Tier 4 prototype in a fork:** half-float outputs (§8.1) first, since it fixes the stall for everything; then `o.history()` on WebGL2. Talk to the hydra-synth maintainers about #186/#191 (removing regl, pluggable renderer), since history and float support should land after those settle.
@@ -480,7 +480,7 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 1. ~~**`whitney()`** with inverse-index gather (note 06 §5.1)~~ Done in v0.2.0, with `arabesque`, `whitneyRose`, `whitneyLissajous` and `tonic`. 
 2. ~~**Shared beam kernel**, `lissajous` / `harmonograph` / `oscillon`, `.phosphor()`~~ Done in v0.3.0 (persistence is still per-frame; computed afterglow is next).
 3. ~~**`.persist()` with dithered rounding**~~ Done in v0.4.0 with `.hyperDecay` and `.afterglow`; the rounding assumption is verified (stalls land exactly on 0.5/(1−k)). `.halo()` (note 08 §6.4) is in v0.4.0 too.
-4. **`pathStreak`** (note 11 §3.5), a small generalisation of `zoomStreak`.
+4. ~~**`pathStreak`** (note 11 §3.5)~~ Done in v0.5.0.
 5. **T3:** `.chrono()` on the history atlas; then the data-texture transport shared by `vectorList` → `vectors()` and `xyAudio` → `xyScope()`.
 6. **Measure on an M1 first** (§9.5): segment budgets for the beam kernel are the main unknown.
 

@@ -3,7 +3,7 @@
 //   n points on a circle; point i is pushed right by i·ratio of the field (span·radius wide)
 //   and wraps at its edge. ratio = 1/q → q circles side by side. mx, my = polarity switch.
 //   o0 drift · o1 polarity switch (x flips through a line) · o2 three-voice canon · o3 strobed
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 const r = tonic(1 / 90, 5, 0.95)
