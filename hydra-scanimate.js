@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.3.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -93,6 +93,22 @@
  *   Cost ∝ n per pixel (oscillon ≈ 2× lissajous per segment). Measured on an M2 Max,
  *   each example (four outputs at 1280×720) holds 60 fps.
  *
+ * ─── Phosphor persistence (8-bit feedback that fades to black) ──────────────
+ *   Plain feedback (`.add(src(o0).color(k))`) freezes where one frame's loss is under half
+ *   a step: k = 0.98 leaves a 25/255 haze forever. These add ±½ step of noise before the
+ *   store (stochastic rounding), so the stored value is right on average and trails reach 0.
+ *   <light>.persist(prev, kr, kg?, kb?, floor, dither)            color
+ *       prev·k + light per frame; kg and kb default to kr; floor subtracts floor/255 per frame.
+ *   <light>.hyperDecay(prev, tau, n, dither, enc)                 color
+ *       Power-law phosphor (1 + t/τ)^(−n), stepped exactly from the stored value using the
+ *       measured frame time (fps-independent). enc > 1 stores I^(1/enc), so 8 bits reach far
+ *       down the faint tail; the output is then that encoded value (a viewing curve).
+ *   <light>.afterglow(prev, 'P1' | 'P4' | 'P31' | 'P39' | 'P7', dither)   color
+ *       persist/hyperDecay with phosphor data from research note 08 (hydraScanimate.phosphors).
+ *   hydraScanimate.keep(T10) → () => per-frame keep factor for a 10% time of T10 seconds.
+ *   Measured (M2 Max, Metal): plain k = .90 / .98 stall at exactly 5 / 25 out of 255, the
+ *   P7 power law at 3/255. With dither they all reach 0. Costs the same as plain feedback.
+ *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
@@ -115,7 +131,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.3.0'
+  const VERSION = '0.4.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -823,6 +839,91 @@
     glsl: `return vec4(1.0 - exp(-k * _c0.rgb * vec3(r, g, b)), 1.0);`,
   })
 
+  // ── Phosphor persistence (research/notes/08 §2, §6) ──────────────────────
+  // Feedback decay that reaches black in 8 bits: ±½-LSB noise before the store makes the
+  // stored value unbiased (stochastic rounding), so trails keep fading in expectation
+  // instead of freezing where one frame's loss is under half a step.
+  const DITHER = `
+      vec2 hc = gl_FragCoord.xy + mod(time * 60.0, 64.0) * 5.588238;
+      float h = fract(52.9829189 * fract(dot(hc, vec2(0.06711056, 0.00583715))));   // interleaved gradient noise`
+  setFunction({
+    name: '_scaniPersist',
+    type: 'color',
+    inputs: [
+      { type: 'sampler2D', name: 'prev', default: out0 },
+      { type: 'float', name: 'kr', default: 0.9 },
+      { type: 'float', name: 'kg', default: 0.9 },
+      { type: 'float', name: 'kb', default: 0.9 },
+      { type: 'float', name: 'floorv', default: 0.0 },
+      { type: 'float', name: 'dither', default: 1.0 },
+    ],
+    glsl: `
+      vec3 pv = texture2D(prev, gl_FragCoord.xy / resolution.xy).rgb;
+      vec3 d = pv * vec3(kr, kg, kb) - floorv / 255.0 + _c0.rgb;` + DITHER + `
+      return vec4(max(d + dither * (h - 0.5) / 255.0, 0.0), 1.0);`,
+  })
+  // Power-law (hyperbolic) phosphor, h(t) = (1 + t/τ)^(−n), stepped exactly from the stored
+  // value: I' = I·(1 + (Δt/τ)·I^(1/n))^(−n). Dim pixels fade relatively slower (long skirts).
+  setFunction({
+    name: '_scaniHyper',
+    type: 'color',
+    inputs: [
+      { type: 'sampler2D', name: 'prev', default: out0 },
+      { type: 'float', name: 'tau', default: 0.0015 },
+      { type: 'float', name: 'n', default: 1.0 },
+      { type: 'float', name: 'dither', default: 1.0 },
+      { type: 'float', name: 'enc', default: 1.0 },
+      { type: 'float', name: 'dt', default: 0.0167 },
+    ],
+    glsl: `
+      float e = max(enc, 0.1), nn = max(n, 0.05);
+      vec3 I = pow(texture2D(prev, gl_FragCoord.xy / resolution.xy).rgb, vec3(e));   // decode
+      I = I * pow(1.0 + (dt / max(tau, 1e-5)) * pow(I, vec3(1.0 / nn)), vec3(-nn)) + _c0.rgb;
+      vec3 q = pow(I, vec3(1.0 / e));                                                  // encode` + DITHER + `
+      return vec4(max(q + dither * (h - 0.5) / 255.0, 0.0), 1.0);`,
+  })
+
+  // Frame time from Hydra's clock, shared by every caller in a frame (clamped for tab stalls).
+  let dtLast = null
+  let dtVal = 1 / 60
+  const frameDt = () => {
+    const t = G.time || 0
+    if (dtLast === null) dtLast = t
+    if (t !== dtLast) { dtVal = Math.min(Math.max(t - dtLast, 0), 0.1); dtLast = t }
+    return dtVal
+  }
+  // Keep factor per frame for an exponential phosphor that falls to 10% in T10 seconds.
+  const keep = (T10) => () => Math.pow(10, -frameDt() / T10)
+  // Decay data from note 08 (Tek C-50 manual; IBM US 4,231,892). Colours are by eye.
+  // Power-law (tau, n) are fits to one or two published numbers: tune by look.
+  const PHOSPHORS = {
+    P1: { T10: 0.027, color: [0.3, 1.0, 0.35] },        // green scope, exponential
+    P39: { T10: 0.13, color: [0.35, 1.0, 0.3] },        // long green (radar/arcade), 110–150 ms
+    P31: { tau: 0.00016, n: 1.3, color: [0.35, 1.0, 0.5] }, // fast green, faint power-law skirt
+    P7: { tau: 0.0015, n: 1.0, color: [0.75, 1.0, 0.25] },  // radar yellow-green tail (see the cascade example)
+    P4: { T10: 0.06, color: [1.0, 1.0, 1.0] },          // white TV / vector (≤7% at 33 ms, hobbyist figure)
+  }
+
+  // <excitation>.persist(prev, kr, kg?, kb?, floor, dither)  →  prev·k + excitation, unbiased in 8 bits
+  proto.persist = function (prev = out0, kr = 0.9, kg, kb, floorv = 0, dither = 1) {
+    if (kg === undefined) kg = kr
+    if (kb === undefined) kb = kg
+    return this._scaniPersist(prev, kr, kg, kb, floorv, dither)
+  }
+  // <excitation>.hyperDecay(prev, tau, n, dither, enc)  →  power-law tail, frame-rate independent.
+  // enc > 1 stores light as I^(1/enc) (like gamma) so 8 bits reach far down the faint tail;
+  // the output is then that encoded value, i.e. a viewing curve (the eye's adaptation on a radar scope).
+  proto.hyperDecay = function (prev = out0, tau = 0.0015, n = 1, dither = 1, enc = 1) {
+    return this._scaniHyper(prev, tau, n, dither, enc, frameDt)
+  }
+  // <excitation>.afterglow(prev, 'P39', dither)  →  persist or hyperDecay with the phosphor's data
+  proto.afterglow = function (prev = out0, type = 'P39', dither = 1) {
+    const P = PHOSPHORS[type]
+    if (!P) fail(`afterglow: unknown phosphor '${type}' (have ${Object.keys(PHOSPHORS).join(', ')})`)
+    return P.T10 ? this.persist(prev, keep(P.T10), undefined, undefined, 0, dither)
+      : this.hyperDecay(prev, P.tau, P.n, dither)
+  }
+
   // ── frame history & time maps ────────────────────────────────────────────
   const state = { atlas: null, K: 0, cols: 1, rows: 1, tw: 1, th: 1, head: 0, frames: 0, output: null, hadOwnTick: false, ownTick: null }
   let copy = null
@@ -942,6 +1043,6 @@
 
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
-  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor slit timeHistory .timeMap`)
+  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow slit timeHistory .timeMap`)
 })()

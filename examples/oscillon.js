@@ -4,7 +4,7 @@
 //   circ 1 = polar sweep · drive = tanh distortion · expo = long exposure over a drifting phase ·
 //   wheel = filter-wheel rotation (0 = off). Square waves jump: the jumps are faint, the plateaus hot.
 //   o0 wave morph · o1 polar AM rosette · o2 long-exposure sheet + wheel · o3 FM + drive
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.3.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.4.0/hydra-scanimate.js')
 
 // shape sweeps sine → triangle → saw and back; push it to 3 for the square wave's bright corners
 oscillon(1, 2, () => time * 0.3, () => 1 - Math.cos(time * 0.2)).phosphor().out(o0)
