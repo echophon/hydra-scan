@@ -28,6 +28,12 @@
   const showErr = (e) => { document.getElementById('err').textContent += (e && e.stack || e) + '\n' }
   window.addEventListener('error', (e) => showErr(e.error || e.message))
   window.addEventListener('unhandledrejection', (e) => showErr(e.reason))
+  // Hydra reports shader compile failures with console.warn and keeps running (black output)
+  const warn = console.warn.bind(console)
+  console.warn = (...args) => {
+    warn(...args)
+    if (args.some((a) => /shader could not compile/i.test(String(a)))) showErr(args.map((a) => (a && a.stack) || a).join(' '))
+  }
 
   // Example list comes from the server (every examples/*.js), so new files show up on reload.
   // Synchronous XHR keeps the rest of this script linear; it's a local dev page.

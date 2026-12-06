@@ -1,22 +1,38 @@
-// stargate — closed-form Trumbull slit-scan corridor, all four walls, with an accelerator.
-//   stargate(art, h, Hs, near, far, travel, phase, expo, vertical)
-//   phase = position of the art along the track; its rate of change is the flight speed.
+// stargate — 2001: A Space Odyssey. Two tall planes of light rushing past a vertical seam.
+//   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps)
+//   phase = position of the art along the track; increasing it flies forward.
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.1.2/hydra-scanimate.js')
 
-// Art on the sliding glass. Fine detail along y is smeared into rays down the corridor;
-// variation along x passes the slit over time and becomes colour shifts and flicker.
-osc(80, 0, 0).rotate(Math.PI / 2).thresh(0.6, 0.05)   // thin horizontal lines → rays
-  .mult(osc(5, 0, 1.6))                                 // hue changes along x → flight colour
-  .add(noise(20, 0).thresh(0.75).color(1, 0.4, 0.1), 0.6)
+// Backlit artwork on the sliding glass, mostly black.
+//   art y → rays down the planes (fine, irregular rows of light)
+//   art x → flight: the segments of each row are the shapes you see rush at the camera
+// noise(f).scale(1, k, 1) stretches noise k× along x; scale(1, 1, k) squeezes it along y.
+noise(80, 0).scale(1, 160, 1).thresh(0.3, 0.15)                  // dense irregular rows → rays
+  .mult(noise(40, 0).scale(1, 1, 0.2).thresh(0.4, 0.05))         // on/off segments → motion
+  .mult(osc(4, 0, 2.4).rotate(1.5).saturate(2).brightness(0.4))  // gels: colour per band of rows
+  .add(voronoi(60, 0, 0.3).thresh(0.93, 0.02).color(1.4, 1.2, 1), 0.6)   // sparks
   .out(o1)
 
-// Accelerator: speed ramps up for 12 s, then resets. phase is the integral of speed.
-const fly = () => { const t = time % 12; return 0.02 * t + 0.004 * t * t }
+// travel = art widths per unit of depth. Depth maps to the screen as 1/x, so most of the
+// screen shows only the last ~10% of it: travel 4 puts 40% of the art there, enough
+// segments along each ray to read the flight. Speed scales with travel too.
+const travel = 4
+// Accelerator: the speed surges and eases on a smooth T-second cycle (cruise v0, peak v0 + v1),
+// and phase is its exact integral, so position and speed never jump. The art wraps, so
+// only phase mod 1 matters: % 1 in JS (double precision) keeps long sessions jitter-free.
+const T = 12, v0 = 0.03, v1 = 0.09
+const fly = () => {
+  const t = time, w = 2 * Math.PI / T
+  return (travel * (v0 * t + v1 * (t / 2 - Math.sin(w * t) / (2 * w)))) % 1
+}
 
-// h (distance from slit to the wall) sets the corridor width; animate it to make it breathe
-const walls = stargate(o1, 0.02, 0.8, 0.008, 3, 1, fly, 0.6, 0)
-const floors = stargate(o1, () => 0.02 + 0.008 * Math.sin(time * 0.5), 0.8, 0.008, 3, 1,
-  () => fly() + 0.37, 0.6, 1)
+// One wall pair, left and right, meeting at a vertical seam (its width ≈ 2·h/far).
+// The rays fill the frame top to bottom (the default fan = 1); Hs only matters with fan < 1.
+const h = 0.02
+stargate(o1, h, h * 0.75, 0.008, 3, travel, fly, 0.7, 0, 0, 12)
+  .out(o0)
 
-walls.add(floors, 0.7).saturate(1.3).out(o0)
-render(o0)
+// Light persistence: each frame keeps a slightly enlarged, dimmed copy of the last one,
+// so streaks trail outward, the same way as the flight
+src(o0).add(src(o2).scale(1.01).color(0.7, 0.7, 0.75), 0.5).out(o2)
+render(o2)

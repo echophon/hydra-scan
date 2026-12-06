@@ -23,10 +23,25 @@
  *       Scanimate 5-level colorizer: stacks band() slices with layer().
  *       levels = [[th, soft, r, g, b], ...], bg = [r, g, b].
  *
- * ─── Optical slit-scan & streak (Trumbull, Superman titles) ─────────────────
- *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical)  src
- *       Closed-form thin-slit exposure: one wall of the Stargate corridor,
- *       1 read/px. Add a second call with vertical=1 for floor/ceiling walls.
+ * ─── Optical slit-scan & streak (Trumbull, Doctor Who, Superman titles) ─────
+ *   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps, fan)  src
+ *       Closed-form slit-scan exposure: one wall pair of the Stargate corridor.
+ *       By default (fan 1) that is the 2001 look: two planes whose rays fill the frame
+ *       top to bottom, meeting at a vertical seam about 2·h/far wide (vertical=1 turns it 90°).
+ *       Art y → rays down the wall, art x → flight along the track.
+ *       Each pixel integrates its own footprint along the track (about one tap per texel,
+ *       at most `taps` ≤ 32, default 8, 4 reads each), so the vanishing point glows
+ *       instead of aliasing while magnified areas cost a single filtered read.
+ *       smear widens that integral (slit width / shutter time) for softer streaks.
+ *       Increasing phase flies forward: art features rush out of the vanishing point.
+ *       fan (default 1) spaces the art's rows evenly in ray angle. fan 0 instead gives a
+ *       flat wall of height Hs (Hs is ignored at fan 1), leaving black above and below.
+ *       For a closed box use fan 0 with a second call at vertical=1, swapping h and Hs
+ *       between the calls so the walls meet on the diagonals.
+ *   timeTunnel(art, R, near, far, travel, phase, expo, twist, spin, smear, taps)  src
+ *       The same exposure on a cylinder of radius R (Doctor Who, 1973 titles).
+ *       Art y wraps around the tunnel; twist = turns per e-fold of depth (a log spiral),
+ *       spin rotates the whole tunnel. Same footprint integration as stargate.
  *   zoomStreak(tex, K, Z, fade, cx, cy)                           src
  *       Box-integral truck streak: K taps (≤128), Z<0 trails outward,
  *       fade 0 = hard box … 1 = variac fade to black.
@@ -201,23 +216,116 @@
       { type: 'float', name: 'phase', default: 0.0 },
       { type: 'float', name: 'expo', default: 0.6 },
       { type: 'float', name: 'vertical', default: 0.0 },
+      { type: 'float', name: 'smear', default: 0.0 },
+      { type: 'float', name: 'taps', default: 8.0 },
+      { type: 'float', name: 'fan', default: 1.0 },
     ],
+    // Each screen pixel sees the art through the slit over a stretch of the track. That
+    // stretch is computed analytically and integrated with `taps` stratified samples, so
+    // the vanishing point averages into a glow instead of aliasing. Hydra outputs use
+    // nearest magnification, so each sample is bilinear-filtered by hand.
     glsl: `
       vec2 p = _st - 0.5;
       p.x *= resolution.x / resolution.y;
       p = mix(p, p.yx, vertical);
+      float px = 1.0 / resolution.y;
       float side = sign(p.x);
       float xi = max(abs(p.x), 1e-5);
       float D = h / xi;
       float yg = p.y * D;
-      float tau = clamp((far - D) / (far - near), 0.0, 1.0);
-      float inW = step(abs(yg), Hs) * step(D, far) * step(near, D);
-      float a = phase + travel * tau;
-      vec2 auv = vec2(fract(side > 0.0 ? a : 0.37 - a), yg / (2.0 * Hs) + 0.5);
-      vec4 c = texture2D(art, auv);
-      c.rgb = side > 0.0 ? c.rgb : c.gbr;
+      float span = max(far - near, 1e-5);
+      float tau = clamp((far - D) / span, 0.0, 1.0);
+      // one pixel's footprint in depth, along the track (u) and across the wall (v)
+      float fD = D / xi * px;
+      float fu = min(abs(travel) * fD / span + smear, 1.0);
+      float fyg = (D + abs(yg) / xi) * px;
+      // fan 0: art rows spaced evenly in ray slope (a flat wall of height Hs)
+      // fan 1: spaced evenly in ray angle, so the rays fill the frame top to bottom
+      float r = max(length(p), 1e-5);
+      float fv = mix(fyg / (2.0 * Hs), px / (3.1415927 * r), fan);
+      // wall height and the near/far ends, antialiased over one pixel
+      float m = mix(smoothstep(Hs + fyg, Hs - fyg, abs(yg)), 1.0, fan)
+              * smoothstep(far + fD, far - fD, D)
+              * smoothstep(near - fD, near + fD, D);
+      float a = fract(travel * tau - phase);   // phase ↑ = flying forward
+      float v0 = mix(yg / (2.0 * Hs), atan(p.y, xi) / 3.1415927, fan) + 0.5;
+      vec2 texel = 1.0 / resolution;
+      // about one tap per texel of footprint: magnified areas need just one filtered read
+      float n = clamp(min(ceil(fu * resolution.x), floor(taps)), 1.0, 32.0);
+      vec3 acc = vec3(0.0);
+      for (int i = 0; i < 32; i++) {
+        float k = float(i);
+        if (k >= n) break;
+        float s = (k + 0.5) / n - 0.5;
+        float t = fract(k * 0.618034 + 0.5) - 0.5;
+        float u = fract(a + s * fu);
+        u = side > 0.0 ? u : fract(0.37 - u);
+        vec2 q = vec2(u, v0 + t * fv) * resolution - 0.5;
+        vec2 f = fract(q);
+        vec2 b0 = (floor(q) + 0.5) * texel;
+        vec2 b1 = b0 + texel;
+        b0.x = fract(b0.x); b1.x = fract(b1.x);
+        acc += mix(mix(texture2D(art, b0).rgb, texture2D(art, vec2(b1.x, b0.y)).rgb, f.x),
+                   mix(texture2D(art, vec2(b0.x, b1.y)).rgb, texture2D(art, b1).rgb, f.x), f.y);
+      }
+      vec3 c = acc / n;
+      c = side > 0.0 ? c : c.gbr;
       float w = mix(1.0, D / far, expo) * 1.6;
-      return vec4(c.rgb * inW * w, 1.0);
+      return vec4(c * m * w, 1.0);
+    `,
+  })
+
+  // Cylindrical slit-scan tunnel (Doctor Who, 1973): the same exposure as stargate, with
+  // the slit swept around a circle. Art y wraps around the circumference; twist is
+  // logarithmic in depth, so the spiral is spread evenly across the screen.
+  setFunction({
+    name: 'timeTunnel',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'art', default: out0 },
+      { type: 'float', name: 'R', default: 0.02 },
+      { type: 'float', name: 'near', default: 0.008 },
+      { type: 'float', name: 'far', default: 3.0 },
+      { type: 'float', name: 'travel', default: 1.0 },
+      { type: 'float', name: 'phase', default: 0.0 },
+      { type: 'float', name: 'expo', default: 0.6 },
+      { type: 'float', name: 'twist', default: 0.0 },
+      { type: 'float', name: 'spin', default: 0.0 },
+      { type: 'float', name: 'smear', default: 0.0 },
+      { type: 'float', name: 'taps', default: 8.0 },
+    ],
+    glsl: `
+      float TAU = 6.2831853;
+      vec2 p = _st - 0.5;
+      p.x *= resolution.x / resolution.y;
+      float px = 1.0 / resolution.y;
+      float r = max(length(p), 1e-5);
+      float D = R / r;
+      float span = max(far - near, 1e-5);
+      float tau = clamp((far - D) / span, 0.0, 1.0);
+      float fD = D / r * px;
+      float fu = min(abs(travel) * fD / span + smear, 1.0);
+      float fv = min(px / (TAU * r) + abs(twist) * px / r, 1.0);
+      float m = smoothstep(far + fD, far - fD, D) * smoothstep(near - fD, near + fD, D);
+      float a = fract(travel * tau - phase);
+      float v0 = atan(p.y, p.x) / TAU + twist * log(D / R) + spin;
+      vec2 texel = 1.0 / resolution;
+      float n = clamp(min(ceil(fu * resolution.x), floor(taps)), 1.0, 32.0);
+      vec3 acc = vec3(0.0);
+      for (int i = 0; i < 32; i++) {
+        float k = float(i);
+        if (k >= n) break;
+        float s = (k + 0.5) / n - 0.5;
+        float t = fract(k * 0.618034 + 0.5) - 0.5;
+        vec2 q = vec2(fract(a + s * fu), fract(v0 + t * fv)) * resolution - 0.5;
+        vec2 f = fract(q);
+        vec2 b0 = fract((floor(q) + 0.5) * texel);
+        vec2 b1 = fract(b0 + texel);
+        acc += mix(mix(texture2D(art, b0).rgb, texture2D(art, vec2(b1.x, b0.y)).rgb, f.x),
+                   mix(texture2D(art, vec2(b0.x, b1.y)).rgb, texture2D(art, b1).rgb, f.x), f.y);
+      }
+      float w = mix(1.0, D / far, expo) * 1.6;
+      return vec4(acc / n * m * w, 1.0);
     `,
   })
 
@@ -384,5 +492,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate zoomStreak slit timeHistory .timeMap`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak slit timeHistory .timeMap`)
 })()
