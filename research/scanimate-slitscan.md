@@ -2,6 +2,8 @@
 
 *Research pass, 2026-12-05.* This document combines five research notes (`research/notes/01–05`) with a round of browser tests on hydra.ojack.xyz (hydra-synth 1.4.0, served unpinned from jsDelivr).
 
+*Round 2, 2026-12-06.* Six more notes (`research/notes/06–11`) add a third family, the **vector beam** (§3.3), plus display physics and camera techniques: Whitney differential dynamics, Laposky/Bute oscillography, CRT phosphor, vector displays, audio XY scope and camera techniques (§5.5–5.7, §7, §10). Nothing in round 2 is built or measured yet. I checked four load-bearing citations against their primary sources and all four held: the IBM phosphor patent (P1 27 ms, P39 110 ms to 10%), the E&S Picture System brochure (OCR of the scan: "15.7 (L) + 3.0 usec", P4), the Web Audio spec's analyser down-mix to mono, and Hydra 1.4's Meyda `loudness`-only extractor. The other citations rest on the notes' own reading.
+
 **Evidence labels.** Every claim carries one of these:
 
 | Label | Meaning |
@@ -40,6 +42,11 @@ Headless Chromium on Linux renders WebGL in software (SwiftShader). It shows tha
    - **Memory is the limit, not bandwidth.** A 120-frame 720p history is 442 MB in RGBA8 or 885 MB in RGBA16F. Reading it with a smooth time map uses under 2% of the M1's 68 GB/s.
    - **Formats.** Use RGBA16F for feedback (filterable everywhere on Apple GPUs). Keep history in RGBA8 or luma-only.
    - **WebGPU** ships in Chrome, Safari 26 (macOS 26 only) and Firefox. It is the natural tier 5 for a 3D-texture history and compute-based beam drawing.
+7. **Round 2: a third family, the vector beam (random scan).** Laposky's oscillons, Bute's *Abstronic*, the Whitneys' point fields, vector arcade games, the Vectrex, the E&S Picture System and the audio XY scope all draw with a beam that follows an arbitrary path. Brightness per unit length is ∝ dwell time Δt/ℓ (1/speed), so turning points and endpoints glow [notes 07, 09].
+   - **One kernel covers the family [derived 07 §3]:** per pixel, sum `I·Δt·g_σ(d⊥)·[Φ(a/σ) − Φ((a−ℓ)/σ)]/ℓ` over the path's segments. It is T2 for procedural paths; budget N ≈ 64–128 segments at 720p60 on an M1 **[est]**.
+   - **Persistence can be computed, not fed back** whenever emission time is known (procedural paths, timestamped vectors, audio samples), so there is no 8-bit stall [notes 07, 08, 10]. Where feedback is unavoidable, ±½-LSB dithered rounding makes 8-bit decay unbiased [derived 08 §6.1].
+   - **Whitney published his programs.** Point i's phase is `i·STEP` [primary 06]; resonances are aliasing at rational STEP, and an inverse-index gather makes N in the thousands cheap at T2 [derived 06].
+   - **Geometry from JS** (vector lists, audio) needs a data texture (T3). Hydra's audio exposes only Meyda loudness bands, and the spec makes `AnalyserNode` down-mix to mono, so stereo XY needs a splitter and two analysers or an AudioWorklet [source 10].
 
 ---
 
@@ -80,12 +87,18 @@ Headless Chromium on Linux renders WebGL in software (SwiftShader). It shows tha
 | [`notes/03-rutt-etra-sandin-paik.md`](notes/03-rutt-etra-sandin-paik.md) | Rutt/Etra, Sandin IP, Paik/Abe, other instruments, Crutchfield feedback physics |
 | [`notes/04-hydra-internals.md`](notes/04-hydra-internals.md) | hydra-synth @9d29a9f and regl 1.7.0 source, extension points, prior art |
 | [`notes/05-tools-webgpu-metal.md`](notes/05-tools-webgpu-metal.md) | TouchDesigner/Jitter/ISF/vvvv/oF/LZX survey, WebGL-on-Metal, WebGPU, M1 budget |
+| [`notes/06-whitney-differential-dynamics.md`](notes/06-whitney-differential-dynamics.md) | *Round 2.* John and James Whitney: *Digital Harmony* (1980) programs, the cam machine as an exposure integral, resonance maths |
+| [`notes/07-oscillograph-harmonograph.md`](notes/07-oscillograph-harmonograph.md) | *Round 2.* Laposky's Oscillons, Bute/Nemeth *Abstronic*, harmonograph; the shared beam-renderer model |
+| [`notes/08-crt-phosphor.md`](notes/08-crt-phosphor.md) | *Round 2.* Phosphor designations and decay laws (Tek, RCA and IBM sources), the P7 cascade, halation geometry, the 8-bit stall fix |
+| [`notes/09-vector-displays.md`](notes/09-vector-displays.md) | *Round 2.* Vectrex, Atari DVG/AVG, Cinematronics, E&S Picture System, Larry Cuba; deflection slew and dwell model |
+| [`notes/10-audio-xy-oscilloscope.md`](notes/10-audio-xy-oscilloscope.md) | *Round 2.* Oscilloscope music (Fenderson, Raber), Web Audio capture design, Hydra's audio internals |
+| [`notes/11-camera-techniques.md`](notes/11-camera-techniques.md) | *Round 2.* Marey/Muybridge/Edgerton chronophotography, Gilbreth and Mili light painting, rotate/pan/zoom streaks |
 
 The full source lists are in the notes; this document cites them by note number.
 
 ---
 
-## 3. The unifying model: two mapping problems
+## 3. The unifying model: three mapping problems
 
 ### 3.1 Raster deflection is a forward map
 
@@ -129,6 +142,23 @@ That is where the rolling, crawling waves come from. In Hydra, `osc()` is purely
 - Its exposure is proportional to D*, so the region near the vanishing point is hotter.
 - The artwork is stretched 14–45× along depth.
 - One frame therefore costs one texture read per pixel.
+
+### 3.3 The vector beam is a third problem (round 2)
+
+A vector or XY display has no raster. The beam follows an arbitrary path `r(t)` for one sweep, and the exposure is
+`E(p) = ∫ I(t) · G_σ(p − r(t)) dt = ∫ (I/|r′|) · G_σ(p − r(s)) ds` **[derived 07 §3.1]**.
+Brightness per unit length is therefore ∝ 1/speed. This is the forward-map problem of §3.1 again, but now the path is a curve and not a deflected raster.
+
+| Family | Path comes from | Where it is computed | Tier |
+|---|---|---|---|
+| Harmonograph / oscillon (Laposky, Bute) | a formula of t | per pixel, N segments | T2 |
+| Whitney point fields | a formula of (i, t), N points | per pixel; inverse-index gather when the formula can be inverted | T2 |
+| Vector display (Vectrex, Atari, E&S) | a display list run through a deflection-slew simulator in JS | data texture, then a gather or a splat | T3 |
+| Audio XY scope | stereo samples, ~800 per frame at 48 kHz / 60 fps | data texture, then a gather or a splat | T3 |
+
+Two consequences:
+- **Time is known for every sample**, so persistence (phosphor afterglow, long exposure) can be an `exp(−age/τ)` weight inside the loop, with no feedback and no 8-bit stall **[derived 07, 08, 10]**.
+- **Cost is per segment per pixel.** Bounding-box early exits and across-distance rejects help, but N is the budget. Long paths need a T3 splat (one quad per segment, additive blend), at the price of 8-bit precision **[est 07, 09, 10]**.
 
 ---
 
@@ -187,8 +217,8 @@ All rows below come from source or from measurement.
 
 | Effect | Route | Status |
 |---|---|---|
-| Trumbull Stargate, two walls (one flopped and recoloured), dwell weighting | `stargate()` closed form, 1 read per pixel | ✅ T2 🧪 |
-| Doctor Who shaped tunnel | same, with `r = |p|` and `h = R(θ)` | ✅ T2 **[derived]**, not built |
+| Trumbull Stargate, two walls (one flopped and recoloured), dwell weighting | `stargate()` closed form, footprint-integrated (v0.1.2: about 1 tap per texel, `smear`, `taps`; `fan` spreads rays by angle) | ✅ T2 🧪 |
+| Doctor Who shaped tunnel | `timeTunnel()` (v0.1.2): cylinder of radius R, log-spiral `twist`, `spin` | ✅ T2 🧪 |
 | Finite slit width / smear of the artwork during the exposure | K taps along τ | ✅ T2 **[derived]** |
 | Superman truck streak: box integral, hard head, variac-faded tail | `zoomStreak()` loop | ✅ T2 🧪 (❌ T1 past about 15 taps, see §4) |
 | Long exposure with box weighting | needs N past frames | ❌ T1–2 / ✅ T3 (sum of atlas tiles) |
@@ -214,6 +244,43 @@ All rows below come from source or from measurement.
 | **Wobbulator / Magnet TV** | scan | ✅ T1 while unfolded; at high amplitude it is the same problem as Scanimate folds (T2 `scanBeam`) |
 | **Beck DVS, Spectron, Fairlight CVI** | value / logic | ✅ T1 (`thresh` masks with `mult`/`add`/`diff` as logic; keyed feedback) |
 | **Camera–monitor feedback (Crutchfield)**: zoom, rotation, f/stop, inversion, focus, vidicon lag, noise | loop | ✅ T1 for structure. Gaps: no blur, nearest filtering, no noise floor (inject one), 60 fps instead of 30 (use b^(1/2)), and the **8-bit stall** |
+
+### 5.5 Vector beam (round 2) [notes 06, 07, 09, 10]
+
+Nothing in §5.5–5.7 is built yet. Statuses say what the notes' designs should reach; **[derived]**/**[est]** as in the notes.
+
+| Technique | Proposed route | Status |
+|---|---|---|
+| Whitney differential dynamics: point i at phase `i·step` (spiral, line, circle families; *Arabesque*) | `whitney(n, step, radius, td, rd, dot, glow, cx, cy)`, `arabesque(…)`: inverse-index gather, cost set by spot width, not N | ✅ T2 **[derived 06]** |
+| Whitney rose / Lissajous orbits per element | `whitneyRose`, `whitneyLissajous`: brute-force loop, N ≤ 256–360 | ✅ T2 **[est 06]** |
+| Whitney's cam machine: strobed open-shutter exposure | `expo`, `strobe` arguments that sample the formula M times inside one frame | ✅ T2 **[derived 06 §2.4]** |
+| Lissajous / damped harmonograph with dwell glow | `lissajous(…)`, `harmonograph(…, dwell, n, beam, gain)`: N-segment erf kernel; `dwell` switches pen-and-ink and light | ✅ T2 **[derived 07 §8]** |
+| Laposky oscillons: waveform morph, AM/FM, polar sweep, distortion, exposure window | `oscillon(fx, fy, phase, shape, modf, am, fm, circ, rot, drive, expo, n, beam, gain)` | ✅ T2 **[derived 07 §8.3]** |
+| Laposky's colour: a rotating filter wheel in front of a white P4 tube (colour by screen position and time, not by signal) | per-sample filter colour inside the loop: `wheel, sectors, hueRate` | ✅ T2 **[derived 07 §8.4]** |
+| Vector display: display list → DVG/AVG/RC generator → slew-limited deflection → bright endpoints | `vectorList` JS simulator → data texture → `vectors(list, count, beam, gain, endGlow, tau)` gather (M ≲ 100) or `vectorBeam` regl splat | 🟡 T3 **[derived 09 §6]** |
+| E&S draw-time budget (15.7·L + 3.0 µs per vector) → flicker under load | the simulator stretches refresh when over budget | ✅ T3 **[derived 09]** |
+| Vectrex plastic colour overlay | `.vxOverlay(tex, ambient)`: multiply plus ambient tint | ✅ T1/T2 |
+| Audio XY scope (stereo L→x, R→y) | `xyAudio` capture (two analysers behind a splitter, or an AudioWorklet) → RGBA8 16-bit-per-axis texture → `xyScope(samples, n, decay, gain, beam, zoom, zdepth)` | 🟡 T3 **[derived 10]**; T2 gather decimates to ~128–256 segments, full fidelity needs a T3 splat or tile binning |
+
+### 5.6 Phosphor and display physics (round 2) [note 08]
+
+| Stage | Proposed route | Status |
+|---|---|---|
+| Per-channel exponential persistence (P1, P31) | `.persist(prev, kr, kg, kb, floor, dither)`: ±½-LSB dither makes 8-bit storage unbiased, so trails reach black on average | ✅ T2 **[derived 08 §6.1]** (dither rounding untested on GPUs) |
+| Power-law decay (P7, P31 "essentially power law") | `.hyperDecay(prev, tau, n, dt)`: exact one-frame update from the stored value | ✅ T2 **[derived 08 §2.2]** |
+| P7 two-layer cascade (blue flash feeds the long yellow-green layer) | two outputs; the slow one fed from the fast one, not from the beam | ✅ T1/T2 **[primary: RCA US 2,476,619]** |
+| Halation ring (faceplate total internal reflection), r ≈ 1.79·t at n = 1.5 | `.halo(radius, amount, taps)`: a few jittered taps, averaged out by persistence | 🟡 T2 **[derived 08 §2.6]** |
+| Exact additive overlap above 1.0 and long float tails | RGBA8 clips | ❌ T1–3 / ✅ T4 half-float (§8.1) |
+
+### 5.7 Camera techniques (round 2) [note 11]
+
+| Technique | Proposed route | Status |
+|---|---|---|
+| Fixed-plate chronophotography and stroboscopic multiple exposure (Marey, Edgerton) | `<chain>.chrono(K, every, decay, dx, dy, mode)` on the `timeHistory` atlas: K ≤ 32 taps in one sampler loop; `dx/dy` is Marey's image shift between exposures; modes plate, mean, lighten | ✅ T3 **[derived 11 §1.5]** |
+| Same, with feedback only | gate the input to every D-th frame | 🟡 T1 (fixed plate only) |
+| Light painting / long exposure (Gilbreth cyclegraphs, Mili and Picasso) | `lightPaint(prev, cam, th, soft, gain, decay, pulse, mode)`: max-hold is exact in 8 bits; additive is unbiased with dithered rounding; `pulse` gives Gilbreth's interrupter time-marks | ✅ T2 (max) / 🟡 T2 (additive) / ✅ T4 (exact additive) |
+| Rotate, pan and zoom-and-rotate streaks during an open shutter | `pathStreak(tex, K, zoom, rotate, panX, panY, fade, cx, cy)`, generalising `zoomStreak`; zoom + rotate is a log-spiral about a fixed point; adaptive K at the edges | ✅ T2 **[derived 11 §3]** |
+| Rolling shutter, photo-finish | already covered: `.timeMap()` with a gradient, and `slit` | ✅ T1/T3 🧪 |
 
 ---
 
@@ -293,6 +360,8 @@ On an M1 at 720p and 60 fps, every one of these should be well within budget (§
 | Many-tap filters built from built-ins | one texture slot per `src()` | T2 loop (current); T4: share slots for identical textures in codegen |
 | Rutt/Etra with X displacement or rotation before displacement | 2D candidate search | T4/T5 line mesh (as DiMattina does) |
 | Freezing a pass and stacking more than 4 layers | 4 outputs | T3 extra framebuffers / outputs |
+| *Round 2:* stereo time-domain audio (XY scope, oscillographic deflection) | `a.fft` is Meyda loudness only; `AnalyserNode` down-mixes to mono | **T3** splitter + two analysers or an AudioWorklet → data texture [note 10] |
+| *Round 2:* arbitrary geometry (vector lists, polylines) | no vertex stage, no way to pass arrays | **T3** data texture + T2 gather (M ≲ 100) or regl additive splat [note 09] |
 
 ### (ii) Possible, but nobody has built it (survey of notes 04 and 05)
 
@@ -304,6 +373,9 @@ On an M1 at 720p and 60 fps, every one of these should be well within budget (§
 | **Streak and optical slit-scan as explicit exposure integration** | everywhere else approximated with feedback trails | built 🧪 (`stargate`, `zoomStreak`) |
 | **A soft-band colorizer as a Hydra primitive** | `posterize` is hard-edged and per channel | built 🧪 (`band`) |
 | **Text and logo "lightbox" workflow** | `initCanvas` exists (1.4), but not as a Scanimate-style artwork pipeline | partly (demos) |
+| *Round 2:* **dwell-weighted beam renderer** (exact erf segment integral) as a live-coding primitive | the same integral exists in two standalone XY-scope renderers (m1el's woscope, Raber's MIT-licensed *Oscilloscope*) but not as a composable chain source [note 07] | designed, not built |
+| *Round 2:* **Whitney's published programs as live instruments** | *Digital Harmony* prints them in Pascal; no Hydra or shader-chain port found [note 06] | designed, not built |
+| *Round 2:* **chronophotography over a live frame history** | needs random access to past frames; `timeHistory` provides it [note 11] | designed, not built |
 
 ### (iii) New directions (neither the originals nor Hydra)
 
@@ -317,6 +389,9 @@ Ranked by my estimate of novelty × feasibility.
 6. **Brightness-classifier time maps.** Sandin's amplitude classifier (8 brightness bands) as a *time map*: each brightness band is shown at a different delay. It uses two shipped pieces (`band`, `.timeMap`) together.
 7. **Section routing as a patch.** Scanimate's 5 sections × 15 parameters, expressed as a Hydra array or function patch with initial and final states and a single trigger. A "Scanimate instrument" layer on top of `scanBeam`, MIDI-triggered, recreating its **performative** workflow, which no emulation has.
 8. **Deep history on WebGPU.** A 3D texture with hardware interpolation along t, plus compute-shader beam rasterisation (forward splatting with atomics, or sorted line strips), would make 2D folds, X-displacement Rutt/Etra and 240+-frame time maps practical at 720p (§9).
+9. *Round 2:* **Computed persistence.** When every sample's emission time is known (procedural paths, vector timestamps, audio samples, even raster beam time), afterglow is a weight inside the loop and not a feedback loop. It is exact, has no 8-bit stall, and lets phosphor type become a live parameter. Notes 07, 08 and 10 reach this independently; nothing found does it in a live-coding chain.
+10. *Round 2:* **Beam × time history.** A Whitney or oscillon path whose points sample `.timeMap()` or `.chrono()` history colours, so the vector figure is "inked" with the camera's past.
+11. *Round 2:* **Oscillographic raster.** Feed `xyAudio` samples into `scanBeam`'s per-line deflection at beam time (iii-4, now with a concrete T3 capture design from note 10).
 
 ---
 
@@ -395,11 +470,19 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 
 ## 10. Recommended next steps
 
-1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.1.0) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `zoomStreak`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples are in [`examples/`](../examples/). Host it with CORS.
+1. ~~**Package T2/T3 as one extension.**~~ Done: [`hydra-scanimate.js`](../hydra-scanimate.js) (v0.1.2) with `scanBeam`, `ruttEtra`, `band`, `.colorize()`, `stargate`, `timeTunnel`, `zoomStreak`, `slit`, `timeHistory` + `.timeMap()`. It checks for what it needs and fails loudly. Examples, one per instrument, are in [`examples/`](../examples/), served from jsDelivr by tag.
 2. **Build the "Scanimate instrument" layer** (gap iii-7): 5 sections, initial and final states, one ramp trigger, beam-time oscillators (iii-2). That turns the primitives into the performative workflow.
 3. **Run §9.5 on a Mac** before investing in tier 4.
 4. **Tier 4 prototype in a fork:** half-float outputs (§8.1) first, since it fixes the stall for everything; then `o.history()` on WebGL2. Talk to the hydra-synth maintainers about #186/#191 (removing regl, pluggable renderer), since history and float support should land after those settle.
 5. **Study DiMattina** (Ramsey Nasser) before building the geometry pass. It is direct prior art for §8.3.
+
+**Round 2 build order** (cheapest and most distinctive first; all T2 unless noted):
+1. **Shared beam kernel** (note 07 §3.5) and **`whitney()`** with inverse-index gather (note 06 §5.1). One kernel serves both families, with no engine work.
+2. **`lissajous` / `harmonograph` / `oscillon`** on that kernel, with computed persistence and the Laposky wheel.
+3. **`.persist()` with dithered rounding** and **`.halo()`** (note 08 §6). These improve every existing instrument's trails. Verify the dither fix on real GPUs first, since it depends on stores rounding to nearest.
+4. **`pathStreak`** (note 11 §3.5), a small generalisation of `zoomStreak`.
+5. **T3:** `.chrono()` on the history atlas; then the data-texture transport shared by `vectorList` → `vectors()` and `xyAudio` → `xyScope()`.
+6. **Measure on an M1 first** (§9.5): segment budgets for the beam kernel are the main unknown.
 
 ## 11. Open questions (unresolved in sources)
 - Scanimate line count: 470–600 lines per progressive field. "945" is probably two fields counted together **[derived]**.
@@ -408,3 +491,10 @@ Run each in Chrome and Safari on the base M1. Record fps (via `requestAnimationF
 - Abel streak setups: no primary technical account found.
 - M1/M2 support for RGBA32F filtering on macOS; Safari support for `float32-filterable`.
 - Whether the frame ring inside `hydra-vertex` is active in the editor.
+- *Round 2* (full lists in each note):
+  - **Vertigo (partly resolved):** Whitney says his 1957 machine was a pen-on-cel drawing machine used for some Vertigo title sequences, not slit-scan [note 06], which answers the [uncertain] in note 02 §1.1.
+  - JEDEC/EIA TEP116 itself not read; power-law (τ, n) values for P7 and P31 are fits to one or two numbers; P39's decay law and Asteroids' phosphor are unverified [note 08, 09].
+  - Deflection lag, damping and ringing values for vector generators; whether the beam stays on while settling (decides endpoint brightness) [note 09].
+  - Whether GPU stores round 8-bit values to nearest (the dither fix depends on it) and whether Chrome on M1 runs `mediump` as fp16 [notes 08, 10].
+  - Whether the editor's CSP allows loading an AudioWorklet from a Blob URL; stereo `getUserMedia` behaviour per browser (Safari is mono) [note 10].
+  - Bute's *Abstronic*: date (1952 vs 1954) and colour method (hand-coloured vs optical printing) [note 07].
