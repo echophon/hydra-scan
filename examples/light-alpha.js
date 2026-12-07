@@ -12,6 +12,6 @@ const fig = () => whitney(720, tonic(1 / 120, 6, 0.95), 0.45, 1, 0.003, 1, 2).co
 scene().layer(fig()).out(o0)
 scene().layer(fig().lightAlpha()).out(o1)
 scene().add(fig()).out(o2)
-noise(3, 0.2).color(0.3, 0.5, 0.6).layer(lissajous(3, 4, () => time, 0, 0.6, 300, 2).phosphor(2).lightAlpha()).out(o3)
+noise(3, 0.2).color(0.3, 0.5, 0.6).layer(oscillon(3, 4, () => time, 0, 0.6, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 300, 2).phosphor(2).lightAlpha()).out(o3)
 
 render()

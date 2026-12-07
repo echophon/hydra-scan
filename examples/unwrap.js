@@ -18,8 +18,8 @@ src(o0).blend(monitor(o0, 0.003, 8).spin(0.698, 0.98).color(gain, gain, gain).tu
 
 src(o0).unwrap(0.5, 0.5, 0.06, 0.3).out(o1)
 
-src(o2).blend(src(o2).scrollX(() => px / width).layer(columnHist(o1, 64, 0.01, 16).color(1, 0.8, 0.4).mask(slit(() => 1 - px / width, () => px / width))), s).out(o2)
+src(o2).blend(columnHist(o1, 64, 0.01, 16).color(1, 0.8, 0.4).strip(o2, px), s).out(o2)
 
-src(o3).blend(src(o3).scrollY(() => px / height).layer(src(o0).unwrap(0.5, 0.5, 0.1, 0.1).mask(slit(() => 1 - px / height, () => px / height, 1))), s).out(o3)
+src(o3).blend(src(o0).unwrap(0.5, 0.5, 0.1, 0.1).strip(o3, px, 0.25), s).out(o3)
 
 render()

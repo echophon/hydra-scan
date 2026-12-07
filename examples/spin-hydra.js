@@ -11,6 +11,6 @@ osc(30, 0.05, 1).modulate(noise(2, 0.1).spin(() => time * 0.3, 2), 0.2).out(o1)
 
 shape(4, 0.08, 0.01).scrollX(0.25).color(1, 0.6, 0.2).add(src(o2).spin(0.08, 0.97).color(0.96, 0.96, 0.96)).vidicon(o2, 0, 0).out(o2)
 
-lissajous(3, 2, () => time, 0, 0.5, 200, 1.5).spin(() => time * 0.1, () => 1 + 0.3 * Math.sin(time * 0.7)).phosphor(1.2).out(o3)
+oscillon(3, 2, () => time, 0, 0.5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 1.5).spin(() => time * 0.1, () => 1 + 0.3 * Math.sin(time * 0.7)).phosphor(1.2).out(o3)
 
 render()

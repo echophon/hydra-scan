@@ -11,8 +11,6 @@ timeHistory.record(o0)   // defaults: 64 frames, half-res tiles
 gradient().g().timeMap(60).out(o1)                                // row delay
 src(o0).luma().invert().timeMap(60).out(o2)                       // bright = now (Robot Mirror)
 // strip-photo accumulator (no history needed)
-src(o3).scrollX(() => 1 / width)
-  .layer(src(o0).scrollX(-0.5).mask(slit(() => 1 - 1 / width, () => 1 / width)))
-  .out(o3)
+src(o0).scrollX(-0.5).strip(o3, 1).out(o3)
 
 render()
