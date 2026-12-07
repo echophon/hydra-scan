@@ -5,7 +5,7 @@
 //   o0 a loop with gain > 1 and nothing but grain as input: the noise is amplified until the screen settles
 //      into the loop's lit state (a polygon cut by the turning bezel) · o1 the same loop without grain: black forever
 //   o2 film grain on a Whitney figure (mono) · o3 colour grain on a gradient, amount pulsing
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 fps = 30
 
 monitor(o0, 0.002, 8).spin(2.4, 1.05).color(1.03, 1.03, 1.03).tube(1, 0.8, 1).grain(0.02).vidicon(o0, 0, 0).out(o0)

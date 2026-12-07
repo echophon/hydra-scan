@@ -3,7 +3,7 @@
 //      bands of the fixed point, the 2-cycle's two phases, the 4-cycle's four, then the onset of chaos
 //   o1 K: 8 rows ↔ 128 rows every 3 s (sparse vs full sampling) · o2 sigma 0.002 → 0.02 (line width)
 //   o3 gain 1 → 16 (how much density it takes to reach white)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()
 const s = hydraScanimate.step(8, 3)
 const seed = () => gradient(0).g().color(0.8, 0.8, 0.8).add(solid(0.1, 0.1, 0.1))

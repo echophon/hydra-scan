@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -55,7 +55,7 @@
  *   Point i of n moves at i× the base rate: phase = fract(ratio·i) (Whitney's STEP).
  *   At ratio = p/q the points fall into q groups; just off it they curl into spirals.
  *   Shared tail arguments: spot (Gaussian σ, height units), glow (3σ halo), gain
- *   (film curve 1−e^(−gain·light)), expo + strobe (open shutter: strobe ≤ 16 samples over
+ *   (film curve 1−e^(−gain·light); gain ≤ 0 = linear light), expo + strobe (open shutter: strobe ≤ 16 samples over
  *   `expo` of ratio behind the current one), cx, cy (centre). Output is white; use .color().
  *   whitney(n, ratio, radius, td, spot, glow, gain, expo, strobe, cx, cy)       src
  *       Polar field (COLUMNBC): angle 2π·td·ratio·i, radius radius·i/n. Each pixel reads
@@ -82,6 +82,19 @@
  *   whitneyLissajousBy(cv, n, ratio, depth, …)                     src
  *       The same per-pixel twin for each figure: the base function's arguments with cv first
  *       and depth after ratio. cv.r = 0 reproduces the base function exactly.
+ *   Linear light: gain ≤ 0 returns the light itself (× −gain; × 1 at gain 0) instead of the
+ *       film curve. Sum voices first, then apply one display curve, or feed true light to the
+ *       persistence physics, as the oscillograph family does:
+ *         whitney(…, gain = 0).color(1, .3, .2).add(whitney(…, 0).color(.2, 1, .4)).phosphor(1.5)
+ *       (A canon of film-curved voices clips where they overlap; linear voices add.)
+ *   whitneyData(…) · arabesqueData(…) · whitneyRoseData(…) · whitneyLissajousData(…)  src
+ *       The base function's arguments; returns r = light (film or linear, per gain),
+ *       g = the light-weighted mean index i/N of the points lighting the pixel, b = their mean
+ *       phase fract(ratio·i) (the residue class). Colour by voice downstream:
+ *         whitneyData(…).g().colorize().mult(whitneyData(…).r())      index → palette × light
+ *         whitneyData(…).b().thresh(.5).mult(whitneyData(…).r())       half the residues
+ *       or use g as a time map: whitneyData(…).g().timeMap(30) — each point shows the input as
+ *       it was i/N·30 frames ago (record it first with timeHistory.record(o)).
  *   <light>.lightAlpha()                                          color
  *       Light → coverage for laying a figure over a scene: alpha = brightest channel L,
  *       colour = rgb / L, so bg.layer(fig.lightAlpha()) = bg·(1 − L) + fig. These sources
@@ -268,7 +281,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.9.0'
+  const VERSION = '0.10.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -627,7 +640,8 @@
   // `expo` of ratio behind the current one (Whitney's open shutter / strobed cam machine).
   const WHITNEY_SPOT = `
         vec2 d = p - q; float r2 = d.x * d.x + d.y * d.y;
-        acc += exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2);`
+        float wk = exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2);
+        acc += wk; accI += wk * i; accP += wk * fract(s * i);`
   const WHITNEY_HEAD = `
       float TAU = 6.2831853;
       vec2 p = _st - vec2(cx, cy);
@@ -636,9 +650,18 @@
       float reach = sig * (glow > 0.0 ? 9.0 : 3.5);
       float k1 = 0.5 / (sig * sig), k2 = k1 / 9.0;
       float M = clamp(floor(strobe), 1.0, 16.0);
-      float acc = 0.0;`
-  const WHITNEY_TAIL = `
-      return vec4(vec3(1.0 - exp(-gain * acc)), 1.0);`
+      float acc = 0.0, accI = 0.0, accP = 0.0;   // light; light-weighted index and phase (…Data)`
+  // gain > 0: the film curve 1 − e^(−gain·light). gain ≤ 0: linear light, scaled by −gain (by 1 at 0),
+  // to sum voices before one display curve (.phosphor) or to feed .persist / .afterglow true light.
+  const WHITNEY_LIGHT = `
+      float L = gain > 0.0 ? 1.0 - exp(-gain * acc) : (gain < 0.0 ? -gain : 1.0) * acc;`
+  const WHITNEY_TAIL = WHITNEY_LIGHT + `
+      return vec4(vec3(L), 1.0);`
+  // …Data: r = light (as above), g = light-weighted mean index i/N of the points lighting the pixel,
+  // b = their light-weighted mean phase fract(ratio·i) (the residue class Whitney coloured by).
+  const WHITNEY_DATA_TAIL = WHITNEY_LIGHT + `
+      float wa = max(acc, 1e-8);
+      return vec4(L, accI / (wa * N), accP / wa, 1.0);`
   const whitneyStrobe = (body, ratioExpr = 'ratio') => `
       for (int m = 0; m < 16; m++) {
         float fm = float(m);
@@ -658,8 +681,10 @@
   // Registers a Whitney source and its per-pixel twin <name>By(cv, n, ratio, depth, …rest), whose
   // ratio is ratio + depth·cv.r: every pixel runs the figure at its own moment of the cycle.
   // glsl(HEAD, R) builds the shader from the shared head and the ratio expression R.
+  // Also registers <name>Data(…same arguments) → light, index, phase in r, g, b.
   const defWhitney = ({ name, inputs, glsl }) => {
     setFunction({ name, type: 'src', inputs, glsl: glsl(WHITNEY_HEAD, 'ratio') })
+    setFunction({ name: name + 'Data', type: 'src', inputs, glsl: glsl(WHITNEY_HEAD, 'ratio', WHITNEY_DATA_TAIL) })
     const [nIn, rIn, ...rest] = inputs
     setFunction({
       name: name + 'By',
@@ -681,7 +706,7 @@
       { type: 'float', name: 'td', default: 1.0 },
       ...whitneyCommon,
     ],
-    glsl: (HEAD, R) => HEAD + `
+    glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
       float N = clamp(floor(n), 1.0, 100000.0);
       float dr = radius / N;
       float i0 = floor(length(p) / dr + 0.5);
@@ -695,7 +720,7 @@
           if (i < 1.0 || i > N) continue;
           float a = TAU * fract(ts * i);
           vec2 q = (dr * i) * vec2(cos(a), sin(a));` + WHITNEY_SPOT + `
-        }`, R) + WHITNEY_TAIL,
+        }`, R) + TAIL,
   })
 
   // Arabesque (1975) root action: n points on a circle, point i pushed right by i·ratio of the
@@ -711,7 +736,7 @@
       { type: 'float', name: 'my', default: 1.0 },
       ...whitneyCommon,
     ],
-    glsl: (HEAD, R) => HEAD + `
+    glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       float R = max(span * radius, 1e-4);
       float da = TAU / N;
@@ -727,7 +752,7 @@
             vec2 q = vec2(x, y);` + WHITNEY_SPOT + `
           }
           z = vec2(z.x * w.x - z.y * w.y, z.x * w.y + z.y * w.x);
-        }`, R) + WHITNEY_TAIL,
+        }`, R) + TAIL,
   })
 
   // Whitney's TD/RD differential pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i).
@@ -743,7 +768,7 @@
       { type: 'float', name: 'radius', default: 0.45 },
       ...whitneyCommon,
     ],
-    glsl: (HEAD, R) => HEAD + `
+    glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       float rho = length(p);
       ` + whitneyStrobe(`
@@ -753,13 +778,14 @@
         vec2 zt = wt, zr = wr;
         for (int k = 0; k < 1024; k++) {
           if (float(k) >= N) break;
+          float i = float(k) + 1.0;
           float r = radius * zr.y;
           if (abs(rho - abs(r)) < reach) {
             vec2 q = r * zt;` + WHITNEY_SPOT + `
           }
           zt = vec2(zt.x * wt.x - zt.y * wt.y, zt.x * wt.y + zt.y * wt.x);
           zr = vec2(zr.x * wr.x - zr.y * wr.y, zr.x * wr.y + zr.y * wr.x);
-        }`, R) + WHITNEY_TAIL,
+        }`, R) + TAIL,
   })
 
   // Matrix-style "clustering and dispersal" along an invisible 3D Lissajous: point i at curve
@@ -778,7 +804,7 @@
       { type: 'float', name: 'persp', default: 0.2 },
       ...whitneyCommon,
     ],
-    glsl: (HEAD, R) => HEAD + `
+    glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       ` + whitneyStrobe(`
         float fa = TAU * a, fb = TAU * b, fc = TAU * c;
@@ -793,12 +819,14 @@
           if (abs(p.x - x) < reach) {
             vec2 d = p - vec2(x, radius * g * zb.y);
             float r2 = d.x * d.x + d.y * d.y;
-            acc += g * (exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2));      // nearer = brighter
+            float wk = g * (exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2));    // nearer = brighter
+            float i = float(k) + 1.0;
+            acc += wk; accI += wk * i; accP += wk * fract(s * i);
           }
           za = vec2(za.x * wa.x - za.y * wa.y, za.x * wa.y + za.y * wa.x);
           zb = vec2(zb.x * wb.x - zb.y * wb.y, zb.x * wb.y + zb.y * wb.x);
           zc = vec2(zc.x * wc.x - zc.y * wc.y, zc.x * wc.y + zc.y * wc.x);
-        }`, R) + WHITNEY_TAIL,
+        }`, R) + TAIL,
   })
 
   // Tonic gravity (note 06 §5.1): a ratio that runs at `rate` cycles/s but slows near every
@@ -1678,5 +1706,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, step, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk slit timeHistory .timeMap .chrono`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By, …Data twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk slit timeHistory .timeMap .chrono`)
 })()

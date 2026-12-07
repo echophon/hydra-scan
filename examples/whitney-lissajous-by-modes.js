@@ -1,6 +1,6 @@
 // whitneyLissajousBy modes — one argument at a time, cv a vertical ramp.
 //   o0 depth 0 → 0.01 · o1 phase turning (the curve tumbles) · o2 persp 0 → 0.6 · o3 a:b:c stepping through 3:2:1, 5:4:3, 1:1:2
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const r = () => 1 / 3 + 0.001 * Math.sin(time * 0.2)
 const cv = () => gradient().g()
 const ABC = [[3, 2, 1], [5, 4, 3], [1, 1, 2]]

@@ -1,7 +1,7 @@
 // whitneyBy modes — the same figure (ratio easing through 1/6) under four control chains.
 //   o0 depth sweeping 0 → 0.004 with a horizontal ramp: from plain whitney to a left/right shear
 //   o1 cv = vertical ramp · o2 cv = noise · o3 cv = thresholded osc: two interleaved phases (a hard canon)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const r = () => 1 / 6 + 0.002 * Math.sin(time * 0.2)
 const W = (cv, d = 0.002) => whitneyBy(cv, 360, r, d, 0.45, 1, 0.003)
 
