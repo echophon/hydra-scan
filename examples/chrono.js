@@ -4,7 +4,7 @@
 //   The chain's RED channel scales `every` per pixel, so any Hydra source can be the strobe map.
 //   mode 0 plate (now + what was brighter: no fog) · 1 mean (long exposure) · 2 lighten (max)
 //   o0 subject · o1 fixed plate · o2 moving plate, colorized · o3 strobe map from osc(), lighten
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
 
 // Subject on a black ground: a ball on a bouncing path and a spinning bar
 // (scrollY > 0 moves up, scrollX > 0 moves left: the ball bounces off a floor at −0.3, the bar spins top left)

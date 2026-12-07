@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -165,6 +165,38 @@
  *   Keep the loop gain below 1 where it should die out: a feedback gain f·(1 + …) above 1 fills
  *   the screen. Avoid colorama() inside a loop: it adds to saturation and value too.
  *
+ * ─── Lattice dynamics (Crutchfield §5: video feedback as a lattice simulator) ──
+ *   <chain>.diffuse(tex, D)                                      color
+ *       + D·∇²tex (5-point Laplacian, pixel units) at the screen position: the σ∇² term.
+ *       Stable for 0 ≤ D ≤ 0.25; one pass spreads like a Gaussian of variance 2D px².
+ *       D < 0 sharpens (anti-diffusion: bound it with .tube or the clamp).
+ *   <chain>.logistic(r)                                          color
+ *   <chain>.logisticBy(cv, r0, r1)                               combine
+ *       One step of x' = r·x·(1 − x) per channel; logisticBy takes r = mix(r0, r1, cv.r) per
+ *       pixel. In a loop (one step a frame) it runs the period-doubling route to chaos:
+ *       r 3 → 3.449 (period 2) → 3.544 (4) → 3.57 (chaos) → 4.
+ *   <chain>.circleMap(K, omega)                                  color
+ *   <chain>.circleMapBy(cv, K0, K1, w0, w1)                      combine
+ *       One step of θ' = θ + Ω − (K/2π)·sin 2πθ (mod 1) per channel. By: Ω = mix(w0, w1, cv.r),
+ *       K = mix(K0, K1, cv.g), so gradient(0) as cv lays out the (Ω, K) plane (Arnold tongues).
+ *   columnHist(tex, K, sigma, gain)                               src
+ *       A histogram of each column's values (K rows sampled, luma), drawn up the column with
+ *       value 1 at the top. Run a map with its parameter across x and this draws the
+ *       bifurcation diagram: 1 line = fixed point, 2, 4, 8… = cycles, a band = chaos.
+ *   A lattice of maps: rows must start at different values or they stay in step, so seed it
+ *   with a vertical ramp in 0.1…0.9 (0 and 1 are dead ends of the logistic map). kick(every,
+ *   hold) is 1 for the first `hold` s (default 0.1): blend the seed in while it is 1.
+ *       const k = hydraScanimate.kick()
+ *       src(o0).logisticBy(gradient(0).r(), 2.8, 4).blend(gradient(0).g().color(.8,.8,.8).add(solid(.1,.1,.1)), k).out(o0)
+ *       columnHist(o0, 64, 0.004).out(o1)
+ *   Coupled map lattice x' = (1 − ε)f(x) + (ε/4)Σf(neighbours) = f + (ε/4)∇²f diffuses the
+ *   mapped values, so it takes two outputs (the map in one, the coupling reading it in the other):
+ *       src(o0).logisticBy(gradient(0).r(), 3.3, 4).blend(seed, k).out(o1)   // f(x)
+ *       src(o1).diffuse(o1, 0.1).out(o0)                                     // ε = 0.4
+ *   (One chain, src(o0).logistic(r).diffuse(o0, D), is x' = f(x) + D∇²x: a different, rougher
+ *   lattice.) 8 bits make every orbit eventually periodic, and a near-rotation (circleMap, K < 1)
+ *   merges rows onto one orbit: .grain(0.002) prevents both.
+ *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
@@ -195,7 +227,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.7.0'
+  const VERSION = '0.8.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -731,6 +763,20 @@
   // Tonic gravity (note 06 §5.1): a ratio that runs at `rate` cycles/s but slows near every
   // fraction p/q with q ≤ Q, so resonances hold long enough to read. pull 0 = linear,
   // 1 = momentary stop at each node. Never reverses. Use as whitney(360, tonic(1/90)).
+  // kick(every, hold): 1 for the first `hold` seconds (and again at the start of every `every`
+  // seconds when every > 0), else 0. A pure function of time, so every uniform in a frame sees the
+  // same value. Hydra's first evaluation may never reach the screen, so the default hold (0.1 s)
+  // spans a few frames. Seed a loop with blend, which holds the seed exactly while k = 1:
+  //   src(o0).logistic(3.5).blend(gradient(0).g(), k).out(o0)
+  const kick = (every = 0, hold = 0.1) => {
+    let t0 = null
+    return () => {
+      if (t0 === null) t0 = time
+      const ph = every > 0 ? (time - t0) % every : time - t0
+      return ph < hold ? 1 : 0
+    }
+  }
+
   const tonic = (rate = 1 / 60, Q = 6, pull = 0.9, offset = 0) => () => {
     const x = (G.time || 0) * rate + offset
     const base = Math.floor(x)
@@ -1190,6 +1236,109 @@
       return vec4(L > 1e-5 ? clamp(_c0.rgb / L, 0.0, 1.0) : vec3(0.0), clamp(L, 0.0, 1.0));`,
   })
 
+  // ── Lattice dynamics (Crutchfield §5 / note 12 §6.5–6.8) ─────────────────
+  // .diffuse: adds D·∇²tex (5-point Laplacian in pixel units) read at the screen position: the
+  // σ∇² term of the feedback equations. Stable for 0 ≤ D ≤ 0.25 per pass; one pass spreads like
+  // a Gaussian of variance 2D px² per axis. D < 0 sharpens (anti-diffusion: bound it with a clamp
+  // or .tube). Usually tex is the loop's own output: src(o0).….diffuse(o0, 0.1).out(o0).
+  setFunction({
+    name: 'diffuse',
+    type: 'color',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'float', name: 'D', default: 0.1 },
+    ],
+    glsl: `
+      vec2 st = gl_FragCoord.xy / resolution.xy, e = 1.0 / resolution.xy;
+      vec3 c = texture2D(tex, st).rgb;
+      vec3 lap = texture2D(tex, st + vec2(e.x, 0.0)).rgb + texture2D(tex, st - vec2(e.x, 0.0)).rgb
+               + texture2D(tex, st + vec2(0.0, e.y)).rgb + texture2D(tex, st - vec2(0.0, e.y)).rgb - 4.0 * c;
+      return vec4(_c0.rgb + D * lap, _c0.a);`,
+  })
+
+  // .logistic: one step of the logistic map x' = r·x·(1 − x) per channel. Iterated by a feedback
+  // loop (one step per frame) it goes through the period-doubling cascade to chaos as r runs
+  // 3 → 3.57 → 4. .logisticBy(cv, r0, r1) takes r per pixel, r = mix(r0, r1, cv.r): with a ramp
+  // as cv, every column runs its own r and the screen is the parameter axis (a lattice of maps).
+  // 8 bits make any orbit eventually periodic: add .grain(0.002) to keep chaos chaotic.
+  setFunction({
+    name: 'logistic',
+    type: 'color',
+    inputs: [{ type: 'float', name: 'r', default: 3.7 }],
+    glsl: `
+      vec3 x = clamp(_c0.rgb, 0.0, 1.0);
+      return vec4(r * x * (1.0 - x), _c0.a);`,
+  })
+  setFunction({
+    name: 'logisticBy',
+    type: 'combine',
+    inputs: [
+      { type: 'float', name: 'r0', default: 2.8 },
+      { type: 'float', name: 'r1', default: 4.0 },
+    ],
+    glsl: `
+      float rr = mix(r0, r1, _c1.r);
+      vec3 x = clamp(_c0.rgb, 0.0, 1.0);
+      return vec4(rr * x * (1.0 - x), _c0.a);`,
+  })
+
+  // .circleMap: one step of the sine circle map θ' = θ + Ω − (K/2π)·sin 2πθ (mod 1) per channel,
+  // the "circle lattice" twin of logistic. K < 1: mode-locking in Arnold tongues around every
+  // rational Ω; K > 1: chaos. .circleMapBy(cv, K0, K1, w0, w1): Ω = mix(w0, w1, cv.r) and
+  // K = mix(K0, K1, cv.g), so gradient(0) as cv lays out the (Ω, K) plane.
+  const CIRCLE_BODY = `
+      vec3 t = _c0.rgb;
+      return vec4(fract(t + W - (KK / 6.2831853) * sin(6.2831853 * t)), _c0.a);`
+  setFunction({
+    name: 'circleMap',
+    type: 'color',
+    inputs: [
+      { type: 'float', name: 'K', default: 1.0 },
+      { type: 'float', name: 'omega', default: 0.3 },
+    ],
+    glsl: `
+      float KK = K, W = omega;` + CIRCLE_BODY,
+  })
+  setFunction({
+    name: 'circleMapBy',
+    type: 'combine',
+    inputs: [
+      { type: 'float', name: 'K0', default: 0.0 },
+      { type: 'float', name: 'K1', default: 1.0 },
+      { type: 'float', name: 'w0', default: 0.0 },
+      { type: 'float', name: 'w1', default: 1.0 },
+    ],
+    glsl: `
+      float W = mix(w0, w1, _c1.r), KK = mix(K0, K1, _c1.g);` + CIRCLE_BODY,
+  })
+
+  // columnHist: a histogram of the values in each column of tex, drawn up the column (value 1 at
+  // the top): for output pixel (x, y), sum over K rows of tex at x of a Gaussian (σ = sigma) of
+  // (luma − (1 − y)). With x as a parameter axis (logisticBy over a ramp) it is a bifurcation
+  // diagram: fixed points are single lines, cycles are 2, 4, 8… lines, chaos fills a band.
+  setFunction({
+    name: 'columnHist',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'float', name: 'K', default: 64 },
+      { type: 'float', name: 'sigma', default: 0.004 },
+      { type: 'float', name: 'gain', default: 4 },
+    ],
+    glsl: `
+      float Kc = clamp(floor(K), 1.0, 128.0), acc = 0.0;
+      float v0 = 1.0 - _st.y;
+      float sg = max(sigma, 1e-4);
+      for (int k = 0; k < 128; k++) {
+        float fk = float(k);
+        if (fk >= Kc) break;
+        float v = dot(texture2D(tex, vec2(_st.x, (fk + 0.5) / Kc)).rgb, vec3(0.299, 0.587, 0.114));
+        float d = (v - v0) / sg;
+        acc += exp(-0.5 * d * d);
+      }
+      return vec4(vec3(1.0 - exp(-acc * gain / Kc)), 1.0);`,
+  })
+
   // Frame time from Hydra's clock, shared by every caller in a frame (clamped for tab stalls).
   let dtLast = null
   let dtVal = 1 / 60
@@ -1417,6 +1566,6 @@
 
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
-  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha slit timeHistory .timeMap .chrono`)
+  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, keep, phosphors: PHOSPHORS, frameDt }
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist slit timeHistory .timeMap .chrono`)
 })()

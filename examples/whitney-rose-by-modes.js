@@ -1,6 +1,6 @@
 // whitneyRoseBy modes — one argument at a time, cv a horizontal ramp.
 //   o0 depth 0 → 0.008 · o1 rd stepping 2 → 5 (petal counts) · o2 td stepping 1 → 3 · o3 radius breathing
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
 const r = () => 1 / 5 + 0.001 * Math.sin(time * 0.2)
 const cv = () => gradient().r()
 

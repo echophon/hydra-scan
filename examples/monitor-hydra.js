@@ -3,7 +3,7 @@
 //      (scale(1, −1, 1); kaleid() folds about the top-left corner, so it would miss a centred loop) · o1 magnets: .modulate(osc) bends the optics (variation 3)
 //   o2 colour: .colorama() each pass turns hue, so the regress cycles colour with depth
 //   o3 two camera–monitor pairs: o3 films o2's screen and feeds back into itself
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
 fps = 30
 const seed = () => shape(3, 0.06, 0.01).rotate(() => time).scroll(() => 0.15 * Math.sin(time * 0.4), 0).color(1, 0.6, 0.2)
 
