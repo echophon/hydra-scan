@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -208,6 +208,36 @@
  *   8 bits make every orbit eventually periodic, and a near-rotation (circleMap, K < 1) merges
  *   rows onto one orbit: .grain(0.002) prevents both.
  *
+ * ─── Probes and colour coupling (Crutchfield §3–5: reading the loop) ────────
+ *   <chain>.unwrap(cx, cy, r0, r1, turns)                         coord
+ *       Polar → rectangular about (cx, cy): output x is the angle 2π·turns·x (x = 0 at 3 o'clock,
+ *       clockwise as displayed), output y the radius, r0 at the top to r1 at the bottom (height
+ *       units). Aspect-correct like .spin: a ring stays a circle on any canvas. Defaults 0.5, 0.5,
+ *       0, 0.5, 1. Rotation about (cx, cy) becomes sideways motion; a q-fold pattern shows as q
+ *       periods across the width; r0 = r1 is a single ring in every row. src() wraps beyond the
+ *       screen: unwrap monitor(o0) for a black surround.
+ *   <chain>.wrap(cx, cy, r0, r1, turns)                           coord
+ *       The exact inverse (same arguments): rows → rings r0 … r1, x → angle. On any source it is
+ *       a polar-coordinates effect: osc() → spokes, osc().rotate(π/2) → rings. As a pair, coord
+ *       functions placed between them act in polar space (the last coord function in a chain
+ *       acts first, so read it right to left): src(o0).unwrap(A).scrollX(s).wrap(A) turns o0 by
+ *       2π·s about the centre, .modulateScrollY(…) between them pushes rings in and out. (Hydra's
+ *       scroll functions fract() both coordinates, so outside r0 … r1 the rings repeat.)
+ *   Pseudo-time probe (a radial line through a rotating loop, strip-charted):
+ *       src(o0).unwrap(0.5, 0.5, 0.05, 0.45).out(o1)           // columns are radial lines
+ *       src(o2).scrollX(() => 1 / width)
+ *         .layer(columnHist(o1, 64, 0.004).mask(slit(() => 1 - 1 / width, () => 1 / width))).out(o2)
+ *       o2 is the distribution of values along one radius, one column a frame: sweep a loop
+ *       parameter with () => and it is the loop's own bifurcation diagram over time.
+ *   <chain>.crosstalk(rg, rb, gr, gb, br, bg)                     color
+ *       The off-diagonal colour coupling of eq. (5): r' = r + rg·g + rb·b, g' = g + gr·r + gb·b,
+ *       b' = b + br·r + bg·g (rg: g's share added to r). Defaults 0 = identity. In a colour
+ *       loop it couples the channels; without it each channel is its own independent loop.
+ *       Positive couplings (0.02–0.1: misconvergence, filter overlap) add light and pull every
+ *       colour toward white: lower the loop's .color() gain to match. The antisymmetric set
+ *       crosstalk(c, −c, −c, c, c, −c) leaves grey alone and turns the hue by atan(√3·c) a pass
+ *       (c = 0.1: ≈ 10°), so each pass of a loop shifts the colour: rainbow trails, hue waves.
+ *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
@@ -238,7 +268,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.8.1'
+  const VERSION = '0.9.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -1370,6 +1400,56 @@
       return vec4(vec3(1.0 - exp(-acc * gain / Kc)), 1.0);`,
   })
 
+  // .unwrap: polar → rectangular about (cx, cy). Output x is the angle θ = 2π·turns·x (from the +x
+  // axis, clockwise as displayed because y = 0 is the top), output y the radius mix(r0, r1, y) in
+  // height units; the x offset is divided by the aspect so rings stay round (as .spin). A ring of a
+  // rotating loop becomes a row whose content moves sideways: the pseudo-time probes of
+  // research/notes/12 §6.7. .wrap is its exact inverse with the same arguments (rows → rings).
+  const POLAR_INPUTS = () => [
+    { type: 'float', name: 'cx', default: 0.5 },
+    { type: 'float', name: 'cy', default: 0.5 },
+    { type: 'float', name: 'r0', default: 0.0 },
+    { type: 'float', name: 'r1', default: 0.5 },
+    { type: 'float', name: 'turns', default: 1.0 },
+  ]
+  setFunction({
+    name: 'unwrap',
+    type: 'coord',
+    inputs: POLAR_INPUTS(),
+    glsl: `
+      float th = 6.2831853 * turns * _st.x;
+      float r = mix(r0, r1, _st.y);
+      return vec2(cx, cy) + r * vec2(cos(th) * resolution.y / resolution.x, sin(th));`,
+  })
+  setFunction({
+    name: 'wrap',
+    type: 'coord',
+    inputs: POLAR_INPUTS(),
+    glsl: `
+      vec2 d = (_st - vec2(cx, cy)) * vec2(resolution.x / resolution.y, 1.0);
+      float tn = abs(turns) < 1e-4 ? 1e-4 : turns;
+      float dr = abs(r1 - r0) < 1e-6 ? 1e-6 : r1 - r0;
+      return vec2(fract(atan(d.y, d.x) / 6.2831853) / tn, (length(d) - r0) / dr);`,
+  })
+
+  // .crosstalk: the off-diagonal colour coupling of eq. (5) (L̄, L̄′ with a unit diagonal; the decay
+  // on the diagonal lives in .color/.vidicon). rg is g's share added to r, and so on. Defaults 0 = identity.
+  setFunction({
+    name: 'crosstalk',
+    type: 'color',
+    inputs: [
+      { type: 'float', name: 'rg', default: 0.0 },
+      { type: 'float', name: 'rb', default: 0.0 },
+      { type: 'float', name: 'gr', default: 0.0 },
+      { type: 'float', name: 'gb', default: 0.0 },
+      { type: 'float', name: 'br', default: 0.0 },
+      { type: 'float', name: 'bg', default: 0.0 },
+    ],
+    glsl: `
+      vec3 c = _c0.rgb;
+      return vec4(c.r + rg * c.g + rb * c.b, c.g + gr * c.r + gb * c.b, c.b + br * c.r + bg * c.g, _c0.a);`,
+  })
+
   // Frame time from Hydra's clock, shared by every caller in a frame (clamped for tab stalls).
   let dtLast = null
   let dtVal = 1 / 60
@@ -1598,5 +1678,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, step, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist slit timeHistory .timeMap .chrono`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk slit timeHistory .timeMap .chrono`)
 })()

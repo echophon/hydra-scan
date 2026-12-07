@@ -2,7 +2,7 @@
 //   whitneyLissajousBy(cv, n, ratio, depth, a, b, c, phase, radius, persp, spot, glow, gain, expo, strobe, cx, cy)   src
 //   The points cluster and disperse along the 3D curve at a different moment in each region.
 //   o0 horizontal ramp · o1 noise · o2 radial cv on a 5:4:3 curve · o3 a thresholded osc (two phases)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 120, 6, 0.95)
 

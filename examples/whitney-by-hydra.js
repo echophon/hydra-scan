@@ -3,7 +3,7 @@
 //   o1 .persist trails: the bent spirals leave phosphor streaks
 //   o2 cv = another output: the spiral in o0, so one Whitney figure times the other
 //   o3 .modulate(noise) before it: upstream coordinate warps move the figure and its cv together
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 150, 6, 0.95)
 

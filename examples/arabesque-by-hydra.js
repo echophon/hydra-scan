@@ -1,7 +1,7 @@
 // arabesqueBy × Hydra.
 //   o0 cv = another output (o1's figure): one arabesque times the other · o1 .spin() + .persist trails
 //   o2 .lightAlpha() over an osc scene · o3 .modulate(noise) upstream: warps move the figure and its cv together
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 120, 5, 0.95)
 

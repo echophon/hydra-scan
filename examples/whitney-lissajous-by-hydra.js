@@ -1,7 +1,7 @@
 // whitneyLissajousBy × Hydra.
 //   o0 .vidicon() memory: the moving points smear and diffuse · o1 cv from a whitney figure in o2 (one Whitney drives another)
 //   o2 the driving whitney · o3 .lightAlpha() over voronoi, spun with .spin()
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 150, 6, 0.95)
 

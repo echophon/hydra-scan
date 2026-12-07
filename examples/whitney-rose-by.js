@@ -2,7 +2,7 @@
 //   whitneyRoseBy(cv, n, ratio, depth, td, rd, radius, spot, glow, gain, expo, strobe, cx, cy)    src
 //   Each region shows the rose at its own moment: petals bend and split across the frame.
 //   o0 radial cv: inner petals lead the outer ones · o1 noise · o2 an osc wave · o3 a vertical ramp, td = rd (circles)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 150, 6, 0.95)
 

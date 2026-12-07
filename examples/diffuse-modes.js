@@ -1,6 +1,6 @@
 // diffuse modes — one argument at a time, on a looping trail.
 //   o0 D = 0.05 · o1 D = 0.25 (the stable maximum) · o2 D = −0.05 bounded by the clamp · o3 D sweeping −0.1 → 0.25
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const dot = () => shape(4, 0.06, 0.01).rotate(() => time).scrollX(() => 0.3 * Math.sin(time * 0.7)).color(1, 0.8, 0.4)
 const loop = (o, D) => src(o).diffuse(o, D).color(0.99, 0.99, 0.99).add(dot()).out(o)
 
