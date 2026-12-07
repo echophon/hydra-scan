@@ -42,9 +42,6 @@
  *       The same exposure on a cylinder of radius R (Doctor Who, 1973 titles).
  *       Art y wraps around the tunnel; twist = turns per e-fold of depth (a log spiral),
  *       spin rotates the whole tunnel. Same footprint integration as stargate.
- *   zoomStreak(tex, K, Z, fade, cx, cy)                           src
- *       Box-integral truck streak: K taps (≤128), Z<0 trails outward,
- *       fade 0 = hard box … 1 = variac fade to black.
  *   pathStreak(tex, K, zoom, rotate, panX, panY, fade, strobe, cx, cy)  src
  *       Any camera move during the exposure: zoom (< 0 trails outward, log-uniform), rotate
  *       (turns), pan (screen fractions). Zoom + rotate = log-spiral vortex; adding pan moves its
@@ -69,9 +66,12 @@
  *   whitneyLissajous(n, ratio, a, b, c, phase, radius, persp, spot, glow, gain, expo, strobe, cx, cy)  src
  *       Points along an invisible 3D Lissajous (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ),
  *       perspective persp (near side grows by 1/(1−persp)); phase tumbles the figure.
- *   arabesque, whitneyRose and whitneyLissajous loop over every point (n ≤ 1024):
- *   cost ∝ n·strobe. Measured on an M2 Max at 1080p, one output: n·strobe ≈ 1000 holds 60 fps;
- *   budget about a quarter of that on a base M1.
+ *   Cost ∝ n·strobe for the last three, measured per copy at 1080p on an M2 Max as a share of a
+ *   60 fps frame at n = 360: whitney < 1/8 (any n); arabesque ≈ 1/27 (each pixel solves for
+ *   the few points that can reach its row; n ≤ 1024); whitneyRose ≈ 1/10 and whitneyLissajous
+ *   ≈ 1/5.5 (every point, but pixels outside the figure skip the loop; n ≤ 720). Budget about
+ *   a quarter of that on a base M1. A figure used twice costs twice: render it to an output
+ *   once and src() it (the …Data channels especially).
  *   whitneyBy(cv, n, ratio, depth, radius, td, spot, glow, gain, expo, strobe, cx, cy)  src
  *       whitney with a per-pixel ratio: ratio + depth·cv.r, where cv is any chain (noise,
  *       osc, shape, another output). Each region shows the figure at its own moment of the
@@ -108,22 +108,28 @@
  *   so brightness per unit length ∝ time the beam spends there (turning points glow,
  *   jumps are faint) and joints add up without beading. Output is LINEAR light that can
  *   exceed 1: chain .phosphor() (or .color()) to display it.
- *   Shared tail: size (≈ figure height), n (segments), beam (σ in px), dwell (1 = light
- *   on a CRT / open shutter, 0 = pen and ink: even line weight), gain, cx, cy.
- *   lissajous(a, b, phase, rot, size, n, beam, dwell, gain, cx, cy)              src
- *       x = sin(a·t + phase), y = sin(b·t) over one period.
- *   harmonograph(f1, f2, f3, f4, p1, p2, p3, p4, damp, turns, size, n, beam, dwell, gain, cx, cy)  src
- *       Two damped pendulums per axis, drawn from release for `turns` cycles. Default
- *       dwell 0 (ink). Pixels stop once the decaying envelope is inside them, so the
- *       outer area is cheap. Light-mode brightness uses an approximate mean speed.
- *   oscillon(fx, fy, phase, shape, modf, am, fm, circ, drive, expo, wheel, size, n, beam, dwell, gain, cx, cy)  src
- *       Laposky's vocabulary: shape 0 sine · 1 tri · 2 saw · 3 square; modf/am/fm third
- *       oscillator; circ 1 = polar sweep; drive = tanh; expo = long exposure over a
- *       drifting phase; wheel = rotation of his R/B/G filter wheel (0 = white).
+ *   Shared tail: n (segments), beam (σ in px), dwell (1 = light on a CRT / open shutter,
+ *   0 = pen and ink: even line weight), gain, cx, cy.
+ *   oscillon(fx, fy, phase, rot, size, damp, turns, fx2, fy2, px2, py2, py,
+ *            shape, modf, am, fm, circ, drive, expo, wheel, n, beam, dwell, gain, cx, cy)   src
+ *       One beam for Lissajous figures, harmonographs and Laposky's oscillons; read the
+ *       arguments left to right and stop when you have what you need:
+ *         oscillon(3, 2)                    Lissajous x = sin(3t), y = sin(2t), one period
+ *         oscillon(3, 2, () => time, 0.3)   … with the x phase sweeping, turned 0.3 rad
+ *         oscillon(2, 3, 0, 0, .9, .18, 10, 3, 2, .3, .9, 1.57, 0,0,0,0,0,0,0,0, 1024, 1.5, 0)
+ *                                           lateral harmonograph, drawn in ink from release
+ *       size = figure height; damp = e-folds per period; turns = periods drawn. fx2/fy2 add a
+ *       second pendulum per axis (each axis is then their mean), with phases px2/py2; py is the
+ *       first y pendulum's phase. Laposky's vocabulary: shape 0 sine · 1 tri · 2 saw · 3 square;
+ *       modf/am/fm third oscillator; circ 1 = polar sweep; drive = tanh; expo = long exposure
+ *       over a drifting phase; wheel = rotation of his R/B/G filter wheel (0 = white).
+ *       With shape … wheel all 0 the path is stepped by rotators (cheapest); with damping a
+ *       pixel stops once the shrinking figure is inside it.
  *   .phosphor(k, r, g, b)                                         color
  *       1 − e^(−k·light·tint). Default P1 green (.25 1 .35); P11 blue .3 .5 1; P4 white 1 1 1.
- *   Cost ∝ n per pixel (oscillon ≈ 2× lissajous per segment). Measured on an M2 Max,
- *   each example (four outputs at 1280×720) holds 60 fps.
+ *   Cost ∝ n per pixel; segments are culled by bounding box. Per copy at 1080p on an M2 Max,
+ *   as a share of a 60 fps frame: oscillon(3, 2) (n 256) ≈ 1/4.5, a 1024-segment harmonograph
+ *   ≈ 1/2 (less where it has decayed inside the pixel), shaped or modulated (general path) ≈ 1/4 at n 256.
  *
  * ─── Phosphor persistence (8-bit feedback that fades to black) ──────────────
  *   Plain feedback (`.add(src(o0).color(k))`) freezes where one frame's loss is under half
@@ -131,12 +137,18 @@
  *   store (stochastic rounding), so the stored value is right on average and trails reach 0.
  *   <light>.persist(prev, kr, kg?, kb?, floor, dither)            color
  *       prev·k + light per frame; kg and kb default to kr; floor subtracts floor/255 per frame.
- *   <light>.hyperDecay(prev, tau, n, dither, enc)                 color
+ *   <light>.hyperDecay(prev, tau, n, dither, enc, tauG, tauB, nG, nB)   color
  *       Power-law phosphor (1 + t/τ)^(−n), stepped exactly from the stored value using the
  *       measured frame time (fps-independent). enc > 1 stores I^(1/enc), so 8 bits reach far
  *       down the faint tail; the output is then that encoded value (a viewing curve).
- *   <light>.afterglow(prev, 'P1' | 'P4' | 'P31' | 'P39' | 'P7', dither)   color
+ *       tau and n are red's; tauG/tauB and nG/nB default to them, so channels can decay at
+ *       their own rates (two phosphor layers in one output). The step is driven by the spot's
+ *       brightest channel, so a coloured trail fades without changing hue.
+ *   <light>.afterglow(prev, 'P1' | 'P4' | 'P31' | 'P39' | 'P7', dither, tint)   color
  *       persist/hyperDecay with phosphor data from research note 08 (hydraScanimate.phosphors).
+ *       tint 1 (default): the phosphor emits its own colour, so the excitation's luma is
+ *       recoloured. P7 is the radar cascade: a blue-white flash that leaves a long yellow-green
+ *       tail. tint 0 keeps the excitation's colour and uses only the decay.
  *   <chain>.halo(tex, radius, amount, taps)                       color
  *       CRT halation: light trapped in the faceplate glass returns as a ring around every bright
  *       spot, with a dark moat inside r_c = radius (r_c ≈ 1.79 × glass thickness). Adds the
@@ -238,8 +250,7 @@
  *       scroll functions fract() both coordinates, so outside r0 … r1 the rings repeat.)
  *   Pseudo-time probe (a radial line through a rotating loop, strip-charted):
  *       src(o0).unwrap(0.5, 0.5, 0.05, 0.45).out(o1)           // columns are radial lines
- *       src(o2).scrollX(() => 1 / width)
- *         .layer(columnHist(o1, 64, 0.004).mask(slit(() => 1 - 1 / width, () => 1 / width))).out(o2)
+ *       columnHist(o1, 64, 0.004).strip(o2, 1).out(o2)
  *       o2 is the distribution of values along one radius, one column a frame: sweep a loop
  *       parameter with () => and it is the loop's own bifurcation diagram over time.
  *   <chain>.crosstalk(rg, rb, gr, gb, br, bg)                     color
@@ -269,10 +280,19 @@
  *       Like .timeMap it reads at the screen position (Hydra colour functions get no coordinate),
  *       so coordinate transforms shape the strobe map; to move the result, .out() it and src() it.
  *   timeHistory.stop()                                            stop recording
- *   slit(x0, w, vertical)                                         src
- *       Column (or row) mask for strip-photo / photo-finish accumulators:
- *         src(o0).scrollX(()=>1/width)
- *           .layer(src(s0).scrollX(-0.5).mask(slit(()=>1-1/width, ()=>1/width))).out(o0)
+ *   <source>.strip(prev, px, angle, pos, width)                    color
+ *       Strip camera / scanning slit: prev moves px pixels per frame along angle (turns:
+ *       0 = left, .25 = up, .5 = right, .75 = down, anything between), then a band of this
+ *       chain's colour is written across the frame at pos (1 = the leading edge the shift
+ *       uncovers, 0 = the trailing edge), width pixels wide (0 = px, so no gaps). The band takes
+ *       the chain's colour AT the band, so an upstream scroll picks what is recorded:
+ *         src(s0).scrollX(-0.5).strip(o1, 1).out(o1)          photo-finish of the centre column
+ *         src(s0).strip(o1, 0, 0, () => time / 4 % 1, 2).out(o1)   scanner: slit sweeps, nothing moves
+ *         src(s0).strip(o1, 1, 0, () => time / 4 % 1, 2)       time-smeared scanner
+ *       Circular photo-finish (newest ring at the centre, older rings move outward): record in
+ *       polar space, where angle .75 moves rows toward r1, then wrap it back for display:
+ *         src(s0).unwrap(A).strip(o1, 1, 0.75).out(o1);  src(o1).wrap(A).out(o2)
+ *       Integer px on an axis is lossless; other angles resample and soften.
  *
  * Everything except timeHistory/.timeMap is plain setFunction GLSL and works in any
  * Hydra embed. timeHistory needs the regl instance (window.hydraSynth.regl in the
@@ -401,18 +421,32 @@
     [0.80, 0.08, 1.00, 0.90, 0.20],
     [1.20, 0.10, 1.00, 1.00, 1.00],
   ]
-  // Hydra chain methods mutate the chain in place and return it, so a chain used
-  // more than once must be copied first.
-  const cloneChain = (chain) => {
-    const c = Object.create(Object.getPrototypeOf(chain))
-    Object.assign(c, chain)
-    c.transforms = chain.transforms.slice()
-    return c
+  // Single pass: one colour function per level count, so the source is evaluated once
+  // (the layered form cloned the whole chain per level). Same result as
+  // solid(bg).layer(X.band(lv0)).layer(X.band(lv1))…: each level mixes its colour in by its band.
+  const colorizeFns = new Set()
+  const colorizeFn = (n) => {
+    const name = `_scaniColorize${n}`
+    if (colorizeFns.has(name)) return name
+    const inputs = [['bgr', 0.02], ['bgg', 0], ['bgb', 0.12]].map(([nm, d]) => ({ type: 'float', name: nm, default: d }))
+    let body = 'float l = dot(_c0.rgb, vec3(0.299, 0.587, 0.114));\n      vec3 c = vec3(bgr, bgg, bgb);\n'
+    for (let i = 0; i < n; i++) {
+      for (const [k, d] of [['th', 0.5], ['sf', 0.05], ['r', 1], ['g', 1], ['b', 1]]) inputs.push({ type: 'float', name: k + i, default: d })
+      body += `      c = mix(c, vec3(r${i}, g${i}, b${i}), smoothstep(th${i} - sf${i}, th${i} + sf${i}, l));\n`
+    }
+    body += '      return vec4(c, 1.0);'
+    G.setFunction({ name, type: 'color', inputs, glsl: body })
+    colorizeFns.add(name)
+    return name
   }
   proto.colorize = function (levels = DEFAULT_LEVELS, bg = [0.02, 0.0, 0.12]) {
-    let c = G.solid(bg[0], bg[1], bg[2], 1)
-    for (const lv of levels) c = c.layer(cloneChain(this).band(...lv))
-    return c
+    if (!Array.isArray(levels) || !levels.length) fail('colorize: levels must be a non-empty array of [th, soft, r, g, b]')
+    const args = [bg[0], bg[1], bg[2]]
+    for (const lv of levels) {
+      if (!Array.isArray(lv) || lv.length < 2) fail('colorize: each level is [th, soft, r?, g?, b?]')
+      args.push(lv[0], lv[1], lv[2] ?? 1, lv[3] ?? 1, lv[4] ?? 1)
+    }
+    return this[colorizeFn(levels.length)](...args)
   }
 
   // ── optical slit-scan & streak ───────────────────────────────────────────
@@ -542,34 +576,6 @@
     `,
   })
 
-  setFunction({
-    name: 'zoomStreak',
-    type: 'src',
-    inputs: [
-      { type: 'sampler2D', name: 'tex', default: out0 },
-      { type: 'float', name: 'K', default: 64 },
-      { type: 'float', name: 'Z', default: -0.6 },
-      { type: 'float', name: 'fade', default: 0.85 },
-      { type: 'float', name: 'cx', default: 0.5 },
-      { type: 'float', name: 'cy', default: 0.5 },
-    ],
-    glsl: `
-      vec2 c = vec2(cx, cy);
-      vec4 acc = vec4(0.0);
-      float n = 0.0;
-      for (int i = 0; i < 128; i++) {
-        float k = float(i);
-        if (k >= K) break;
-        float u = k / max(K - 1.0, 1.0);
-        vec2 q = c + (_st - c) * (1.0 + Z * u);
-        float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
-        acc += texture2D(tex, q) * (1.0 - fade * u) * inside;
-        n += 1.0;
-      }
-      return acc / n;
-    `,
-  })
-
   // Camera move during an open shutter (research/notes/11 §3): zoom, rotation and pan about c.
   // Each pixel averages the art along its path q(u) = c + s(u)·R(2π·rotate·u)·(p − c) − pan·u,
   // with log-uniform zoom s(u) = (1 + zoom)^u (even spacing along rays). Taps adapt to the
@@ -617,18 +623,34 @@
     `,
   })
 
+
+  // Strip camera / scanning slit (research/notes/11): write a band of the present into the past.
+  // Colour function, so the band is this chain's colour at that pixel: an upstream scroll picks
+  // which column is recorded. prev is read shifted px pixels along `angle` (turns; 0 = the old
+  // picture moves left), then the band [c − w, c] across the frame along `angle` is replaced, c
+  // set by pos (1 = leading edge, where the shift leaves a gap). Integer px on an axis is
+  // lossless; other angles resample each frame and soften with age.
   setFunction({
-    name: 'slit',
-    type: 'src',
+    name: 'strip',
+    type: 'color',
     inputs: [
-      { type: 'float', name: 'x0', default: 0.99 },
-      { type: 'float', name: 'w', default: 0.01 },
-      { type: 'float', name: 'vertical', default: 0.0 },
+      { type: 'sampler2D', name: 'prev', default: out0 },
+      { type: 'float', name: 'px', default: 1.0 },
+      { type: 'float', name: 'angle', default: 0.0 },
+      { type: 'float', name: 'pos', default: 1.0 },
+      { type: 'float', name: 'width', default: 0.0 },
     ],
     glsl: `
-      float x = mix(_st.x, _st.y, vertical);
-      float m = step(x0, x) * step(x, x0 + w);
-      return vec4(vec3(m), 1.0);
+      vec2 st = gl_FragCoord.xy / resolution;
+      float a = 6.2831853 * angle;
+      vec2 d = vec2(cos(a), sin(a));
+      vec4 old = texture2D(prev, st + d * px / resolution);
+      float s = dot(gl_FragCoord.xy - 0.5 * resolution, d);          // pixels along d
+      float e = 0.5 * dot(abs(d), resolution);                        // half extent along d
+      float w = width > 0.0 ? width : max(px, 1.0);
+      float c = mix(-e + w, e, clamp(pos, 0.0, 1.0));
+      float inBand = step(c - w, s) * (1.0 - step(c, s));
+      return mix(old, _c0, inBand);
     `,
   })
 
@@ -725,6 +747,9 @@
 
   // Arabesque (1975) root action: n points on a circle, point i pushed right by i·ratio of the
   // field width span·radius, wrapping at its edge. mx/my = Whitney's polarity switch (+1 → −1).
+  // Point i's height −my·radius·cos(2πi/n) does not depend on ratio, so each pixel solves for the
+  // points that can reach its row: cos θ in a window of 2·reach/(my·radius), two index arcs
+  // (θ and 2π − θ) from acos. ≈ 2·(reach/radius)^½·n/π points at the poles, far fewer mid-height.
   defWhitney({
     name: 'arabesque',
     inputs: [
@@ -739,25 +764,36 @@
     glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       float R = max(span * radius, 1e-4);
-      float da = TAU / N;
-      vec2 w = vec2(cos(da), sin(da));
+      float A = my * radius;                                   // y_i = −A·cos(2πi/N)
+      float lo = -1.0, hi = 1.0, live = 1.0;
+      if (abs(A) > 1e-6) {
+        float c0 = (-p.y - reach) / A, c1 = (-p.y + reach) / A;
+        lo = min(c0, c1); hi = max(c0, c1);
+        if (lo > 1.0 || hi < -1.0) live = 0.0;
+      } else if (abs(p.y) >= reach) live = 0.0;
+      float t0 = acos(clamp(hi, -1.0, 1.0)), t1 = acos(clamp(lo, -1.0, 1.0));   // θ ∈ [t0, t1] ⊂ [0, π]
+      float qn = N / TAU;
+      float a0 = max(1.0, floor(t0 * qn) - 1.0), a1 = min(N, ceil(t1 * qn) + 1.0);
+      float b0 = max(max(1.0, floor(N - t1 * qn) - 1.0), a1 + 1.0), b1 = min(N, ceil(N - t0 * qn) + 1.0);
+      float la = live * max(a1 - a0 + 1.0, 0.0), lb = live * max(b1 - b0 + 1.0, 0.0);
       ` + whitneyStrobe(`
-        vec2 z = vec2(w.y, -w.x);           // angle −90° + 360°/n (point 1)
         for (int k = 0; k < 1024; k++) {
-          float i = float(k) + 1.0;
-          if (i > N) break;
-          float y = my * radius * z.y;
+          float fk = float(k);
+          if (fk >= la + lb) break;
+          float i = fk < la ? a0 + fk : b0 + fk - la;
+          float th = TAU * i / N;
+          float y = -A * cos(th);
           if (abs(p.y - y) < reach) {
-            float x = mx * (mod(radius * z.x + R * fract(s * i) + 0.5 * R, R) - 0.5 * R);
+            float x = mx * (mod(radius * sin(th) + R * fract(s * i) + 0.5 * R, R) - 0.5 * R);
             vec2 q = vec2(x, y);` + WHITNEY_SPOT + `
           }
-          z = vec2(z.x * w.x - z.y * w.y, z.x * w.y + z.y * w.x);
         }`, R) + TAIL,
   })
 
   // Whitney's TD/RD differential pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i).
   // td = rd gives r = sin θ, "a simple circle tangent to the center" on the table's diagonal;
-  // other pairs trace roses r = sin((rd/td)·θ). Brute force over n (≤ 1024) with a ring reject.
+  // other pairs trace roses r = sin((rd/td)·θ). Brute force over n (≤ 720) with a ring reject;
+  // pixels outside the figure's disc skip the loop.
   defWhitney({
     name: 'whitneyRose',
     inputs: [
@@ -769,15 +805,17 @@
       ...whitneyCommon,
     ],
     glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
-      float N = clamp(floor(n), 1.0, 1024.0);
       float rho = length(p);
+      // |r| ≤ radius: pixels outside that disc (plus reach) skip the loop
+      float N = clamp(floor(n), 1.0, 720.0);
+      float Nl = rho > abs(radius) + reach ? 0.0 : N;
       ` + whitneyStrobe(`
         // Phases advance by a fixed angle per point, so step them with complex rotators (no sin/cos in the loop)
         float ts = TAU * fract(td * s), rs = TAU * fract(rd * s);
         vec2 wt = vec2(cos(ts), sin(ts)), wr = vec2(cos(rs), sin(rs));
         vec2 zt = wt, zr = wr;
         for (int k = 0; k < 1024; k++) {
-          if (float(k) >= N) break;
+          if (float(k) >= Nl) break;
           float i = float(k) + 1.0;
           float r = radius * zr.y;
           if (abs(rho - abs(r)) < reach) {
@@ -790,7 +828,8 @@
 
   // Matrix-style "clustering and dispersal" along an invisible 3D Lissajous: point i at curve
   // parameter φ = 2π·ratio·i, P = (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ), perspective persp.
-  // phase sweeps the x:y phase (the figure tumbles). Integer a, b, c close the curve. Brute force over n (≤ 1024) with an x-band reject.
+  // phase sweeps the x:y phase (the figure tumbles). Integer a, b, c close the curve. Brute force over n (≤ 720)
+  // with an x-band reject; pixels outside the figure's bounding box skip the loop.
   defWhitney({
     name: 'whitneyLissajous',
     inputs: [
@@ -805,7 +844,11 @@
       ...whitneyCommon,
     ],
     glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
-      float N = clamp(floor(n), 1.0, 1024.0);
+      // 1 + persp·sin ≥ 1 − |persp|, so |x|, |y| ≤ radius/(1 − |persp|): outside that box, skip the loop.
+      // 2·reach: points are only rejected in x, so glow from a turning point reaches past reach in y.
+      float bound = abs(persp) < 1.0 ? abs(radius) / (1.0 - abs(persp)) + 2.0 * reach : 1e9;
+      float N = clamp(floor(n), 1.0, 720.0);
+      float Nl = max(abs(p.x), abs(p.y)) > bound ? 0.0 : N;
       ` + whitneyStrobe(`
         float fa = TAU * a, fb = TAU * b, fc = TAU * c;
         vec2 wa = vec2(cos(fa * s), sin(fa * s)), wb = vec2(cos(fb * s), sin(fb * s)), wc = vec2(cos(fc * s), sin(fc * s));
@@ -813,7 +856,7 @@
         float yb = fb * s + 0.7853982 + TAU * phase;
         vec2 za = wa, zb = vec2(cos(yb), sin(yb)), zc = wc;
         for (int k = 0; k < 1024; k++) {
-          if (float(k) >= N) break;
+          if (float(k) >= Nl) break;
           float g = 1.0 / (1.0 + persp * zc.y);
           float x = radius * g * za.y;
           if (abs(p.x - x) < reach) {
@@ -884,28 +927,33 @@
   // The beam follows a path r(t). Each straight segment q0→q1 contributes the exact
   // integral of a moving Gaussian: g(across)·[Φ(along/σ) − Φ((along−ℓ)/σ)]/ℓ, so
   // brightness per unit length ∝ time spent there (1/speed) and joints add up exactly.
-  // BEAM_SEG expects: p (pixel), q0, q1, sig, is2 = 1/σ², reach; it adds to Ls (path
-  // length) and sets K (kernel per unit charge). Callers accumulate eL += K·I (light)
-  // and eI += K·ℓ·I (ink) and finish with BEAM_MIX.
-  const BEAM_SEG = `
-          vec2 dq = q1 - q0;
-          float l = length(dq);
-          Ls += l;
-          vec2 u = l > 1e-7 ? dq / l : vec2(1.0, 0.0);
-          vec2 rr = p - q0;
-          float al = dot(rr, u), ac = rr.x * u.y - rr.y * u.x;
-          float K = 0.0;
-          if (abs(ac) < reach && al > -reach && al < l + reach) {
-            float gx = exp(-0.5 * ac * ac * is2);
-            if (l > 0.25 * sig) {
-              vec2 z = vec2(al, al - l) * (0.70710678 / sig);
-              vec2 sz = sign(z), az = abs(z);
-              vec2 w = 1.0 + (0.278393 + (0.230389 + (0.000972 + 0.078108 * az) * az) * az) * az;
-              w *= w;
-              vec2 ef = sz - sz / (w * w);                 // erf, Abramowitz–Stegun-type fit
-              K = gx * 0.5 * (ef.x - ef.y) / l;
-            } else {
-              K = gx * exp(-0.5 * al * al * is2) * (0.39894228 / sig);   // stationary spot
+  // BEAM_SEG(F) expects p (pixel), q0, q1, sig, is2 = 1/σ², reach, needLs; it culls by the
+  // segment's bounding box (grown by √2·reach, which holds the kernel's whole support), adds
+  // ℓ to Ls when light mode needs the exact mean length, and accumulates colour F into
+  // eL (light: K) and eI (ink: K·ℓ).
+  const BEAM_SEG = (F) => `
+          if (needLs) Ls += length(q1 - q0);
+          vec2 blo = min(q0, q1) - 1.415 * reach, bhi = max(q0, q1) + 1.415 * reach;
+          if (p.x > blo.x && p.x < bhi.x && p.y > blo.y && p.y < bhi.y) {
+            vec2 dq = q1 - q0;
+            float l = length(dq);
+            vec2 u = l > 1e-7 ? dq / l : vec2(1.0, 0.0);
+            vec2 rr = p - q0;
+            float al = dot(rr, u), ac = rr.x * u.y - rr.y * u.x;
+            if (abs(ac) < reach && al > -reach && al < l + reach) {
+              float gx = exp(-0.5 * ac * ac * is2);
+              float K;
+              if (l > 0.25 * sig) {
+                vec2 z = vec2(al, al - l) * (0.70710678 / sig);
+                vec2 sz = sign(z), az = abs(z);
+                vec2 w = 1.0 + (0.278393 + (0.230389 + (0.000972 + 0.078108 * az) * az) * az) * az;
+                w *= w;
+                vec2 ef = sz - sz / (w * w);                 // erf, Abramowitz–Stegun-type fit
+                K = gx * 0.5 * (ef.x - ef.y) / l;
+              } else {
+                K = gx * exp(-0.5 * al * al * is2) * (0.39894228 / sig);   // stationary spot
+              }
+              eL += K * ${F}; eI += K * l * ${F};
             }
           }`
   const BEAM_HEAD = `
@@ -917,103 +965,8 @@
       float Ls = 0.0;`
   // light: (mean segment length)·ΣK → 1 on a line at constant speed, >1 where the beam slows.
   // ink: ΣK·ℓ → 1 everywhere along the line (a pen deposits per unit length).
-  const BEAM_MIX = (eL, eI) => `mix(${eI}, ${eL} * Ls / N, dwell) * gain`
-  const beamTail = [
-    { type: 'float', name: 'size', default: 0.9 },
-    { type: 'float', name: 'n', default: 200 },
-    { type: 'float', name: 'beam', default: 1.5 },
-    { type: 'float', name: 'dwell', default: 1.0 },
-    { type: 'float', name: 'gain', default: 0.6 },
-    { type: 'float', name: 'cx', default: 0.5 },
-    { type: 'float', name: 'cy', default: 0.5 },
-  ]
   const ROT = (z, w) => `${z} = vec2(${z}.x * ${w}.x - ${z}.y * ${w}.y, ${z}.x * ${w}.y + ${z}.y * ${w}.x);`
-
-  // x = sin(a·t + phase), y = sin(b·t), one period of t, n segments.
-  setFunction({
-    name: 'lissajous',
-    type: 'src',
-    inputs: [
-      { type: 'float', name: 'a', default: 3.0 },
-      { type: 'float', name: 'b', default: 2.0 },
-      { type: 'float', name: 'phase', default: 0.0 },
-      { type: 'float', name: 'rot', default: 0.0 },
-      ...beamTail,
-    ],
-    glsl: BEAM_HEAD + `
-      if (length(p) > 0.71 * size + reach) return vec4(0.0, 0.0, 0.0, 1.0);
-      p = vec2(cos(rot) * p.x + sin(rot) * p.y, -sin(rot) * p.x + cos(rot) * p.y);
-      float N = clamp(floor(n), 2.0, 1024.0);
-      float dt = 6.2831853 / N, A = 0.5 * size;
-      vec2 wa = vec2(cos(a * dt), sin(a * dt)), wb = vec2(cos(b * dt), sin(b * dt));
-      vec2 za = vec2(cos(phase), sin(phase)), zb = vec2(1.0, 0.0);
-      vec2 q0 = A * vec2(za.y, zb.y);
-      float eL = 0.0, eI = 0.0;
-      for (int k = 0; k < 1024; k++) {
-        if (float(k) >= N) break;
-        ${ROT('za', 'wa')} ${ROT('zb', 'wb')}
-        vec2 q1 = A * vec2(za.y, zb.y);` + BEAM_SEG + `
-        eL += K; eI += K * l;
-        q0 = q1;
-      }
-      return vec4(vec3(` + BEAM_MIX('eL', 'eI') + `), 1.0);`,
-  })
-
-  // Lateral harmonograph: x = e^(−damp·u)·(sin(2π f1 u + p1) + sin(2π f2 u + p2))/2, y likewise
-  // with f3, f4, p3, p4, drawn from release (u = 0) for `turns` cycles: one long exposure.
-  // dwell 0 = pen and ink (even line), 1 = light pendulum (hot, slow centre).
-  setFunction({
-    name: 'harmonograph',
-    type: 'src',
-    inputs: [
-      { type: 'float', name: 'f1', default: 2.0 },
-      { type: 'float', name: 'f2', default: 3.0 },
-      { type: 'float', name: 'f3', default: 3.0 },
-      { type: 'float', name: 'f4', default: 2.0 },
-      { type: 'float', name: 'p1', default: 0.0 },
-      { type: 'float', name: 'p2', default: 0.3 },
-      { type: 'float', name: 'p3', default: 1.5708 },
-      { type: 'float', name: 'p4', default: 0.9 },
-      { type: 'float', name: 'damp', default: 0.18 },
-      { type: 'float', name: 'turns', default: 10.0 },
-      ...beamTail.map((x) => x.name === 'n' ? { ...x, default: 1024 } : x.name === 'dwell' ? { ...x, default: 0.0 } : x),
-    ],
-    glsl: BEAM_HEAD + `
-      if (length(p) > 0.71 * size + reach) return vec4(0.0, 0.0, 0.0, 1.0);
-      float N = clamp(floor(n), 2.0, 2048.0);
-      float du = turns / N, TAU = 6.2831853;
-      vec2 w1 = vec2(cos(TAU * f1 * du), sin(TAU * f1 * du)), w2 = vec2(cos(TAU * f2 * du), sin(TAU * f2 * du));
-      vec2 w3 = vec2(cos(TAU * f3 * du), sin(TAU * f3 * du)), w4 = vec2(cos(TAU * f4 * du), sin(TAU * f4 * du));
-      vec2 z1 = vec2(cos(p1), sin(p1)), z2 = vec2(cos(p2), sin(p2));
-      vec2 z3 = vec2(cos(p3), sin(p3)), z4 = vec2(cos(p4), sin(p4));
-      float decay = exp(-damp * du), A = 0.25 * size;
-      vec2 q0 = A * vec2(z1.y + z2.y, z3.y + z4.y);
-      float eL = 0.0, eI = 0.0;
-      // The envelope only shrinks: once 2√2·A is inside this pixel's radius, no later segment reaches it.
-      float rho = length(p) - reach;
-      // Mean segment length in closed form (RMS speed × mean decay), so light mode needs no full pass.
-      float dk = damp * turns;
-      float lbar = du * 0.25 * size * TAU * sqrt(0.5 * (f1*f1 + f2*f2 + f3*f3 + f4*f4))
-                 * (dk > 1e-4 ? (1.0 - exp(-dk)) / dk : 1.0);
-      for (int k = 0; k < 2048; k++) {
-        if (float(k) >= N) break;
-        ${ROT('z1', 'w1')} ${ROT('z2', 'w2')} ${ROT('z3', 'w3')} ${ROT('z4', 'w4')}
-        A *= decay;
-        if (2.83 * A < rho) break;
-        vec2 q1 = A * vec2(z1.y + z2.y, z3.y + z4.y);` + BEAM_SEG + `
-        eL += K; eI += K * l;
-        q0 = q1;
-      }
-      return vec4(vec3(mix(eI, eL * lbar, dwell) * gain), 1.0);`,
-  })
-
-  // Laposky's oscillon vocabulary in one source. shape morphs both axes 0 sine → 1 triangle
-  // → 2 saw → 3 square; a modulator at modf (cycles per period) gives AM depth `am` and FM
-  // `fm` (cycles); circ blends XY with a polar sweep; drive is tanh distortion; expo widens
-  // the exposure over a drifting phase (0 = one sharp period … 1 = a translucent sheet).
-  // wheel > 0 puts Laposky's rotating filter wheel (R, B, G sectors) between tube and
-  // camera: colour depends on where the beam lands and on the wheel's angle at that moment;
-  // pass its rotation as a function (e.g. () => time * 0.05).
+  const ROTOR = (a) => `vec2(cos(${a}), sin(${a}))`
   const WAVE = (x, out) => `
           float ${out};
           { float f = fract(${x});
@@ -1023,13 +976,36 @@
             float sq = f < 0.5 ? 1.0 : -1.0;
             float sh = clamp(shape, 0.0, 3.0);
             ${out} = sh < 1.0 ? mix(sn, tr, sh) : sh < 2.0 ? mix(tr, sw, sh - 1.0) : mix(sw, sq, sh - 2.0); }`
+
+  // One beam source for Lissajous figures, harmonographs and Laposky's oscillons.
+  //   x = env·½(wave(fx·u + phase/2π) + wave(fx2·u + px2/2π)),  y likewise with fy, py, fy2, py2
+  //   (the ½ only when that axis has a second pendulum, fx2/fy2 ≠ 0), env = e^(−damp·u),
+  //   u ∈ [0, turns·(1 + 3·expo)] periods, drawn as n segments, amplitude ½·size, rotated by rot.
+  // With shape, am, fm, circ, drive, expo and wheel all 0 the path is pure sines, stepped with
+  // complex rotators (no trig per segment): the uniform branch keeps oscillon(3, 2) as cheap as
+  // a plain Lissajous. With damping the envelope only shrinks, so a pixel stops as soon as the
+  // figure is inside it, and light mode uses the closed-form mean segment length.
+  // Laposky's vocabulary (general path): shape morphs the waves 0 sine → 1 triangle → 2 saw →
+  // 3 square; a modulator at modf (cycles per period) gives AM depth `am` and FM `fm` (cycles);
+  // circ blends XY with a polar sweep; drive is tanh distortion; expo widens the exposure over a
+  // drifting phase (0 = one sharp period … 1 = a translucent sheet); wheel > 0 puts his rotating
+  // R/B/G filter wheel between tube and camera (pass its rotation as a function).
   setFunction({
     name: 'oscillon',
     type: 'src',
     inputs: [
-      { type: 'float', name: 'fx', default: 1.0 },
+      { type: 'float', name: 'fx', default: 3.0 },
       { type: 'float', name: 'fy', default: 2.0 },
       { type: 'float', name: 'phase', default: 0.0 },
+      { type: 'float', name: 'rot', default: 0.0 },
+      { type: 'float', name: 'size', default: 0.9 },
+      { type: 'float', name: 'damp', default: 0.0 },
+      { type: 'float', name: 'turns', default: 1.0 },
+      { type: 'float', name: 'fx2', default: 0.0 },
+      { type: 'float', name: 'fy2', default: 0.0 },
+      { type: 'float', name: 'px2', default: 0.0 },
+      { type: 'float', name: 'py2', default: 0.0 },
+      { type: 'float', name: 'py', default: 0.0 },
       { type: 'float', name: 'shape', default: 0.0 },
       { type: 'float', name: 'modf', default: 0.0 },
       { type: 'float', name: 'am', default: 0.0 },
@@ -1038,46 +1014,85 @@
       { type: 'float', name: 'drive', default: 0.0 },
       { type: 'float', name: 'expo', default: 0.0 },
       { type: 'float', name: 'wheel', default: 0.0 },
-      ...beamTail.map((x) => x.name === 'n' ? { ...x, default: 256 } : x),
+      { type: 'float', name: 'n', default: 256 },
+      { type: 'float', name: 'beam', default: 1.5 },
+      { type: 'float', name: 'dwell', default: 1.0 },
+      { type: 'float', name: 'gain', default: 0.6 },
+      { type: 'float', name: 'cx', default: 0.5 },
+      { type: 'float', name: 'cy', default: 0.5 },
     ],
     glsl: BEAM_HEAD + `
       float TAU = 6.2831853;
-      float N = clamp(floor(n), 2.0, 1024.0);
-      float W = 1.0 + 3.0 * expo;                       // periods in the exposure
-      float A = 0.45 * size;
-      if (length(p) > 1.42 * A * (1.0 + abs(am)) + reach) return vec4(0.0, 0.0, 0.0, 1.0);
-      float dn = drive > 1e-3 ? 1.0 / ((1.0 - exp(-2.0 * drive)) / (1.0 + exp(-2.0 * drive))) : 1.0;
+      float N = clamp(floor(n), 2.0, 2048.0);
+      float T = max(turns, 0.0) * (1.0 + 3.0 * expo);   // exposure length in periods
+      float du = T / N;
+      float A = 0.5 * size;
+      float B = 1.42 * abs(A) * (1.0 + abs(am));        // |q| bound before damping
+      if (length(p) > B + reach) return vec4(0.0, 0.0, 0.0, 1.0);
+      p = vec2(cos(rot) * p.x + sin(rot) * p.y, -sin(rot) * p.x + cos(rot) * p.y);
+      float hx = fx2 != 0.0 ? 1.0 : 0.0, hy = fy2 != 0.0 ? 1.0 : 0.0;   // second pendulum on?
+      vec2 kxy = vec2(1.0 / (1.0 + hx), 1.0 / (1.0 + hy));
+      bool fade = damp > 0.0;
+      bool needLs = dwell > 0.0 && !fade;
+      float rho = length(p) - reach;
       vec3 eL = vec3(0.0), eI = vec3(0.0);
-      vec2 q0 = vec2(0.0);
-      // wheel colour at this pixel (hub off-screen, bottom left; 12 sectors R, B, G …)
-      float hubAng = atan(p.y + 0.8, p.x + 1.1) / TAU;
-      for (int k = 0; k <= 1024; k++) {
-        float fk = float(k);
-        if (fk > N) break;
-        float uu = W * fk / N;                          // time in periods
-        float ph = phase / TAU + 0.15 * expo * uu;      // phase drifts during the exposure (cycles)
-        float m = sin(TAU * modf * uu);
-        ` + WAVE('fx * uu + ph + fm * m', 'wx') + WAVE('fy * uu + fm * m', 'wy') + `
-        vec2 xy = vec2(wx, wy) * (1.0 + am * m);
-        float ang = TAU * (fx * uu + ph);
-        vec2 pol = (0.6 + 0.4 * wy * (1.0 + am * m)) * vec2(cos(ang), sin(ang));
-        vec2 q1 = mix(xy, pol, circ);
-        if (drive > 1e-3) {
-          vec2 e2 = exp(-2.0 * drive * abs(q1));
-          q1 = sign(q1) * (1.0 - e2) / (1.0 + e2) * dn;
+      if (shape == 0.0 && am == 0.0 && fm == 0.0 && circ == 0.0 && drive == 0.0 && expo == 0.0 && wheel == 0.0) {
+        vec2 w1 = ${ROTOR('TAU * fx * du')}, w2 = ${ROTOR('TAU * fx2 * du')};
+        vec2 w3 = ${ROTOR('TAU * fy * du')}, w4 = ${ROTOR('TAU * fy2 * du')};
+        vec2 z1 = ${ROTOR('phase')}, z2 = ${ROTOR('px2')}, z3 = ${ROTOR('py')}, z4 = ${ROTOR('py2')};
+        float decay = exp(-damp * du), env = 1.0;
+        vec2 q0 = A * kxy * vec2(z1.y + hx * z2.y, z3.y + hy * z4.y);
+        for (int k = 0; k < 2048; k++) {
+          if (float(k) >= N) break;
+          ${ROT('z1', 'w1')} ${ROT('z2', 'w2')} ${ROT('z3', 'w3')} ${ROT('z4', 'w4')}
+          env *= decay;
+          if (fade && B * env < rho) break;              // the figure is now inside this pixel
+          vec2 q1 = env * A * kxy * vec2(z1.y + hx * z2.y, z3.y + hy * z4.y);` + BEAM_SEG('1.0') + `
+          q0 = q1;
         }
-        q1 *= A;
-        if (k > 0) {` + BEAM_SEG + `
-          vec3 F = vec3(1.0);
-          if (wheel > 0.0) {
-            float sct = mod(floor(fract(hubAng - wheel - 0.02 * expo * uu) * 12.0), 3.0);
-            F = sct < 0.5 ? vec3(1.0, 0.15, 0.1) : sct < 1.5 ? vec3(0.15, 0.3, 1.0) : vec3(0.1, 1.0, 0.25);
+      } else {
+        float dn = drive > 1e-3 ? 1.0 / ((1.0 - exp(-2.0 * drive)) / (1.0 + exp(-2.0 * drive))) : 1.0;
+        float hubAng = atan(p.y + 0.8, p.x + 1.1) / TAU;   // wheel hub off-screen, bottom left
+        vec2 q0 = vec2(0.0);
+        for (int k = 0; k <= 2048; k++) {
+          float fk = float(k);
+          if (fk > N) break;
+          float uu = du * fk;                            // time in periods
+          float env = exp(-damp * uu);
+          if (fade && k > 0 && B * env < rho) break;
+          float ph = phase / TAU + 0.15 * expo * uu;     // phase drifts during the exposure (cycles)
+          float m = sin(TAU * modf * uu);
+          ` + WAVE('fx * uu + ph + fm * m', 'wx') + WAVE('fy * uu + py / TAU + fm * m', 'wy') + `
+          if (hx > 0.0) {` + WAVE('fx2 * uu + px2 / TAU + fm * m', 'wx2') + `
+            wx = 0.5 * (wx + wx2); }
+          if (hy > 0.0) {` + WAVE('fy2 * uu + py2 / TAU + fm * m', 'wy2') + `
+            wy = 0.5 * (wy + wy2); }
+          vec2 xy = vec2(wx, wy) * (1.0 + am * m);
+          float ang = TAU * (fx * uu + ph);
+          vec2 pol = (0.6 + 0.4 * wy * (1.0 + am * m)) * vec2(cos(ang), sin(ang));
+          vec2 q1 = mix(xy, pol, circ) * env;
+          if (drive > 1e-3) {
+            vec2 e2 = exp(-2.0 * drive * abs(q1));
+            q1 = sign(q1) * (1.0 - e2) / (1.0 + e2) * dn;
           }
-          eL += K * F; eI += K * l * F;
+          q1 *= A;
+          if (k > 0) {
+            vec3 F = vec3(1.0);
+            if (wheel > 0.0) {
+              float sct = mod(floor(fract(hubAng - wheel - 0.02 * expo * uu) * 12.0), 3.0);
+              F = sct < 0.5 ? vec3(1.0, 0.15, 0.1) : sct < 1.5 ? vec3(0.15, 0.3, 1.0) : vec3(0.1, 1.0, 0.25);
+            }` + BEAM_SEG('F') + `
+          }
+          q0 = q1;
         }
-        q0 = q1;
       }
-      return vec4(` + BEAM_MIX('eL', 'eI') + `, 1.0);`,
+      // light: (mean segment length)·ΣK → 1 on a line at constant speed, > 1 where the beam slows;
+      // exact (Ls/N) without damping, else RMS speed × mean envelope. ink: ΣK·ℓ → 1 along the line.
+      float dk = damp * T;
+      float lbar = fade ? du * A * TAU * sqrt(0.5 * (kxy.x * kxy.x * (fx * fx + hx * fx2 * fx2) + kxy.y * kxy.y * (fy * fy + hy * fy2 * fy2)))
+                          * (dk > 1e-4 ? (1.0 - exp(-dk)) / dk : 1.0)
+                        : Ls / N;
+      return vec4(mix(eI, eL * lbar, dwell) * gain, 1.0);`,
   })
 
   // Phosphor / film display curve for linear beam exposure: 1 − e^(−k·E·tint).
@@ -1125,16 +1140,25 @@
     type: 'color',
     inputs: [
       { type: 'sampler2D', name: 'prev', default: out0 },
-      { type: 'float', name: 'tau', default: 0.0015 },
-      { type: 'float', name: 'n', default: 1.0 },
+      { type: 'float', name: 'tauR', default: 0.0015 },
+      { type: 'float', name: 'tauG', default: 0.0015 },
+      { type: 'float', name: 'tauB', default: 0.0015 },
+      { type: 'float', name: 'nR', default: 1.0 },
+      { type: 'float', name: 'nG', default: 1.0 },
+      { type: 'float', name: 'nB', default: 1.0 },
       { type: 'float', name: 'dither', default: 1.0 },
       { type: 'float', name: 'enc', default: 1.0 },
       { type: 'float', name: 'dt', default: 0.0167 },
     ],
     glsl: `
-      float e = max(enc, 0.1), nn = max(n, 0.05);
+      float e = max(enc, 0.1);
+      vec3 nn = max(vec3(nR, nG, nB), 0.05), tt = max(vec3(tauR, tauG, tauB), 1e-5);
       vec3 I = pow(texture2D(prev, gl_FragCoord.xy / resolution.xy).rgb, vec3(e));   // decode
-      I = I * pow(1.0 + (dt / max(tau, 1e-5)) * pow(I, vec3(1.0 / nn)), vec3(-nn)) + _c0.rgb;
+      // One state per spot: the step uses the brightest channel, so a coloured trail keeps its
+      // hue (per-channel intensities would make dim channels linger). Per-channel τ and n still
+      // let layers decay at their own rate (the P7 cascade: blue flash, yellow-green tail).
+      float S = max(I.r, max(I.g, I.b));
+      I = I * pow(1.0 + (dt / tt) * pow(vec3(S), 1.0 / nn), -nn) + _c0.rgb;
       vec3 q = pow(I, vec3(1.0 / e));                                                  // encode` + DITHER + `
       return vec4(max(q + dither * (h - 0.5) / 255.0, 0.0), 1.0);`,
   })
@@ -1495,7 +1519,10 @@
     P1: { T10: 0.027, color: [0.3, 1.0, 0.35] },        // green scope, exponential
     P39: { T10: 0.13, color: [0.35, 1.0, 0.3] },        // long green (radar/arcade), 110–150 ms
     P31: { tau: 0.00016, n: 1.3, color: [0.35, 1.0, 0.5] }, // fast green, faint power-law skirt
-    P7: { tau: 0.0015, n: 1.0, color: [0.75, 1.0, 0.25] },  // radar yellow-green tail (see the cascade example)
+    // P7 two-layer cascade (note 08 §2.4): blue-white flash (B: fast, P31-like) feeding a
+    // yellow-green tail (R, G: τ 1.5 ms, n 1). excite = c_blue + η·c_yel with η = 0.5;
+    // color is the tail's colour. The head's own R and G linger with the tail (approximation).
+    P7: { tau: 0.0015, n: 1.0, tauB: 0.00016, nB: 1.3, color: [0.75, 1.0, 0.25], excite: [0.93, 1.2, 1.13] },
     P4: { T10: 0.06, color: [1.0, 1.0, 1.0] },          // white TV / vector (≤7% at 33 ms, hobbyist figure)
   }
 
@@ -1508,15 +1535,23 @@
   // <excitation>.hyperDecay(prev, tau, n, dither, enc)  →  power-law tail, frame-rate independent.
   // enc > 1 stores light as I^(1/enc) (like gamma) so 8 bits reach far down the faint tail;
   // the output is then that encoded value, i.e. a viewing curve (the eye's adaptation on a radar scope).
-  proto.hyperDecay = function (prev = out0, tau = 0.0015, n = 1, dither = 1, enc = 1) {
-    return this._scaniHyper(prev, tau, n, dither, enc, frameDt)
+  proto.hyperDecay = function (prev = out0, tau = 0.0015, n = 1, dither = 1, enc = 1, tauG, tauB, nG, nB) {
+    if (tauG === undefined) tauG = tau
+    if (tauB === undefined) tauB = tauG
+    if (nG === undefined) nG = n
+    if (nB === undefined) nB = nG
+    return this._scaniHyper(prev, tau, tauG, tauB, n, nG, nB, dither, enc, frameDt)
   }
-  // <excitation>.afterglow(prev, 'P39', dither)  →  persist or hyperDecay with the phosphor's data
-  proto.afterglow = function (prev = out0, type = 'P39', dither = 1) {
+  // <excitation>.afterglow(prev, 'P39', dither, tint)  →  persist or hyperDecay with the phosphor's data.
+  // tint 1: the phosphor emits its own colour, so the excitation's luma is recoloured by it
+  // (a two-layer screen gets head + η·tail colour, and its per-channel decay sorts them in time).
+  proto.afterglow = function (prev = out0, type = 'P39', dither = 1, tint = 1) {
     const P = PHOSPHORS[type]
     if (!P) fail(`afterglow: unknown phosphor '${type}' (have ${Object.keys(PHOSPHORS).join(', ')})`)
-    return P.T10 ? this.persist(prev, keep(P.T10), undefined, undefined, 0, dither)
-      : this.hyperDecay(prev, P.tau, P.n, dither)
+    const c = P.excite || P.color
+    const x = tint ? this.saturate(0).color(c[0], c[1], c[2]) : this
+    if (P.T10) return x.persist(prev, keep(P.T10), undefined, undefined, 0, dither)
+    return x.hyperDecay(prev, P.tau, P.n, dither, P.enc || 1, P.tau, P.tauB ?? P.tau, P.n, P.nB ?? P.n)
   }
 
   // ── frame history & time maps ────────────────────────────────────────────
@@ -1706,5 +1741,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, step, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By, …Data twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk slit timeHistory .timeMap .chrono`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By, …Data twins) oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk .strip timeHistory .timeMap .chrono`)
 })()

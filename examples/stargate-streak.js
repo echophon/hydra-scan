@@ -24,7 +24,7 @@ const Z = () => k() < 1 ? 0.7 : Math.max(0, 0.7 - ((time % cycle) - flight) * 0.
 text('SUPER', { font: 'serif', fontStyle: 'bold', fontSize: '70%' }).scale(size).out(o3)
 
 src(o0).color(0.55, 0.55, 0.65)                                 // corridor sits back behind the title
-  .add(zoomStreak(o3, 96, Z, 0.85).color(0.6, 1.2, 4.0))        // blue streak
+  .add(pathStreak(o3, 96, Z, 0, 0, 0, 0.85).color(0.6, 1.2, 4.0))   // blue streak
   .add(src(o3))                                                 // crisp title on top
   .out(o2)
 

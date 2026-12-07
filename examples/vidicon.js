@@ -8,7 +8,7 @@
 //   o2 a monitor loop whose memory diffuses: blobs instead of fine rings · o3 a Whitney figure with a diffusing afterimage
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 fps = 30
-const fig = () => lissajous(3, 2, () => time * 1.5, 0, 0.3, 120, 1.5, 1, 1, () => 0.5 + 0.25 * Math.sin(time * 0.4), 0.5).phosphor(1.5, 1, 0.7, 0.3)
+const fig = () => oscillon(3, 2, () => time * 1.5, 0, 0.3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 1.5, 1, 1, () => 0.5 + 0.25 * Math.sin(time * 0.4), 0.5).phosphor(1.5, 1, 0.7, 0.3)
 
 fig().vidicon(o0, 0.9, 0).out(o0)
 fig().vidicon(o1, 0.3, 0.65, 0.006).out(o1)

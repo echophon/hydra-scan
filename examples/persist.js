@@ -8,13 +8,12 @@
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 
 // A small figure wandering around the quad: every place it has been is a test of the tail
-const fig = () => lissajous(3, 2, () => time * 2, () => time * 0.5, 0.25, 120, 1.5, 1, 1,
-  () => 0.5 + 0.3 * Math.sin(time * 0.53), () => 0.5 + 0.3 * Math.sin(time * 0.71))
+const fig = () => oscillon(3, 2, () => time * 2, () => time * 0.5, 0.25, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 1.5, 1, 1, () => 0.5 + 0.3 * Math.sin(time * 0.53), () => 0.5 + 0.3 * Math.sin(time * 0.71))
 
 fig().add(src(o0).color(0.98, 0.98, 0.98)).out(o0)
 fig().persist(o1, 0.98).out(o1)
 
-oscillon(2, 3, () => time * 2, 0, 5, 0.3, 0, 1, 0, 0, 0, 0.85, 300, 1.3)
+oscillon(2, 3, () => time * 2, 0, 0.765, 0, 1, 0, 0, 0, 0, 0, 0, 5, 0.3, 0, 1, 0, 0, 0, 300, 1.3)
   .phosphor(1.2, 0.35, 1, 0.3).afterglow(o2, 'P39').out(o2)
 
 // Power-law tails: bright points drop fast, dim ones linger (a long faint skirt)
