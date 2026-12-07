@@ -1,7 +1,7 @@
 // spin modes — one argument at a time, on a grid of dots (Hydra's shape() is already stretched by the
 // canvas aspect; spin turns the dots as rigid shapes, where rotate() would shear them).
 //   o0 angle · o1 zoom 0.5 → 2 · o2 the centre (cx, cy) orbiting · o3 inside feedback: each pass spins a little
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 
 const grid = () => shape(100, 0.25, 0.01).repeat(4, 4).mult(shape(4, 0.9, 0.01)).color(0.5, 0.9, 1)
 

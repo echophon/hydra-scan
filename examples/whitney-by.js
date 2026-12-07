@@ -5,7 +5,7 @@
 //   (Hydra fails silently), so this is the per-pixel twin.
 //   o0 a slow noise field bends the resonance · o1 a canon in three bands, each lag behind the last
 //   o2 a radial cv: rings run ahead of the centre, so the spokes curl · o3 an osc wave sweeping the phase
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 120, 6, 0.95)
 

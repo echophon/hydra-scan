@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -189,13 +189,24 @@
  *       const k = hydraScanimate.kick()
  *       src(o0).logisticBy(gradient(0).r(), 2.8, 4).blend(gradient(0).g().color(.8,.8,.8).add(solid(.1,.1,.1)), k).out(o0)
  *       columnHist(o0, 64, 0.004).out(o1)
- *   Coupled map lattice x' = (1 − ε)f(x) + (ε/4)Σf(neighbours) = f + (ε/4)∇²f diffuses the
- *   mapped values, so it takes two outputs (the map in one, the coupling reading it in the other):
- *       src(o0).logisticBy(gradient(0).r(), 3.3, 4).blend(seed, k).out(o1)   // f(x)
- *       src(o1).diffuse(o1, 0.1).out(o0)                                     // ε = 0.4
- *   (One chain, src(o0).logistic(r).diffuse(o0, D), is x' = f(x) + D∇²x: a different, rougher
- *   lattice.) 8 bits make every orbit eventually periodic, and a near-rotation (circleMap, K < 1)
- *   merges rows onto one orbit: .grain(0.002) prevents both.
+ *   Coupled map lattice: src(o0).diffuse(o0, ε/4).logistic(r) couples (averages each pixel with
+ *   its neighbours) and then maps. That is conjugate to Kaneko's x' = (1 − ε)f(x) + (ε/4)Σf(nbrs):
+ *   with y = f(x) one form's orbit is the other's, half a step later. One output, one chain.
+ *   Watching a lattice:
+ *     • Uncoupled chaos is per-pixel noise (neighbours share nothing). Couple a lattice you show
+ *       (D ≈ 0.1); keep r ≲ 3.6 for structures (contours, eddies) rather than turbulence; show a
+ *       chaotic uncoupled lattice only through columnHist.
+ *     • Pace it: one step per 60 Hz frame is too fast to see (a 2-cycle flashes at 30 Hz).
+ *       hydraScanimate.step(rate, warm) is 1 on one frame per 1/rate s (and every frame for the
+ *       first `warm` s); gate the update with blend, which holds the old frame while it is 0.
+ *     • Map twice per step (f∘f): 2-cycles hold still instead of flipping every step.
+ *       const k = hydraScanimate.kick(), s = hydraScanimate.step(8, 3)
+ *       src(o0).blend(src(o0).diffuse(o0, 0.12).logistic(3.55).logistic(3.55), s).blend(seed, k).out(o0)
+ *   Reads of one output from another are not reliably aligned with a gated step (an update can be
+ *   seen one step late), so keep per-pixel bookkeeping in one output's channels: e.g. red = θ,
+ *   blue = a running average via .persist(o0, 0, 0, k) (see examples/circle-map.js, rotation number).
+ *   8 bits make every orbit eventually periodic, and a near-rotation (circleMap, K < 1) merges
+ *   rows onto one orbit: .grain(0.002) prevents both.
  *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
@@ -227,7 +238,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.8.0'
+  const VERSION = '0.8.1'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -774,6 +785,26 @@
       if (t0 === null) t0 = time
       const ph = every > 0 ? (time - t0) % every : time - t0
       return ph < hold ? 1 : 0
+    }
+  }
+
+  // step(rate, warm): a clock for feedback loops. 1 on one frame every 1/rate seconds, else 0,
+  // and 1 on every frame for the first `warm` seconds (to let a lattice settle fast). Gate a
+  // loop's update with blend, which returns the old frame exactly while s = 0:
+  //   const s = hydraScanimate.step(5)
+  //   src(o0).blend(src(o0).logistic(3.5), s).out(o0)          // 5 map steps a second
+  // One map step per 60 Hz frame is too fast to see: a 2-cycle flashes at 30 Hz.
+  const step = (rate = 5, warm = 0) => {
+    let t0 = null, lastT = null, lastN = null, v = 0
+    return () => {
+      if (time !== lastT) {
+        lastT = time
+        if (t0 === null) t0 = time
+        const n = Math.floor((time - t0) * rate)
+        v = time - t0 < warm || n !== lastN ? 1 : 0
+        lastN = n
+      }
+      return v
     }
   }
 
@@ -1566,6 +1597,6 @@
 
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
-  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, keep, phosphors: PHOSPHORS, frameDt }
+  G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, step, keep, phosphors: PHOSPHORS, frameDt }
   console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist slit timeHistory .timeMap .chrono`)
 })()

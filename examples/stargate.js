@@ -1,7 +1,7 @@
 // stargate — 2001: A Space Odyssey. Two tall planes of light rushing past a vertical seam.
 //   stargate(art, h, Hs, near, far, travel, phase, expo, vertical, smear, taps)
 //   phase = position of the art along the track; increasing it flies forward.
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 
 // Backlit artwork on the sliding glass, mostly black.
 //   art y → rays down the planes (fine, irregular rows of light)

@@ -3,7 +3,7 @@
 //   radius = inner edge of the ring (≈ 1.79 × glass thickness) · amount = share of light in the halo
 //   taps ≤ 32, jittered every frame: grainy on its own, smooth after .persist()
 //   o0 bare dots · o1 halo, one frame · o2 halo then .persist (the phosphor averages the grain) · o3 thicker glass (wider moat)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 // Sparse bright dots on black: where halation is easiest to see

@@ -3,7 +3,7 @@
 //   o1 a Whitney figure, the source for o0
 //   o2 diffuse + .modulate(noise) in feedback: advection–diffusion, smoke-like
 //   o3 a Turing-like pattern: anti-diffusion of a blurred copy (difference of Gaussians) + tube
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 const k = hydraScanimate.kick()
 
 src(o0).diffuse(o0, 0.25).color(0.97, 0.97, 0.97).add(src(o1).diffuse(o1, 0.25).color(0.03, 0.03, 0.03)).out(o0)

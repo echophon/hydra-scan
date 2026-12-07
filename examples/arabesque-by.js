@@ -4,7 +4,7 @@
 //   come apart in space. cv.r = 0 is exactly arabesque.
 //   o0 a vertical ramp: the top runs ahead of the bottom · o1 a slow noise field · o2 a radial cv
 //   o3 a thresholded osc: two interleaved phases of the same figure
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 90, 5, 0.95)
 
