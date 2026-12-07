@@ -2,7 +2,7 @@
 //   <chain>.band(th, soft, r, g, b)      one slice: soft luminance threshold → flat colour + alpha
 //   <chain>.colorize(levels?, bg?)       stacks band() slices; levels = [[th, soft, r, g, b], ...]
 //   o0 source · o1 default 5 levels · o2 custom palette · o3 hand-stacked bands, animated
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
 
 // Source: soft gradients (gentle slices) plus hard edges (crisp slices)
 noise(2.5, 0.08).mult(shape(60, 0.6, 0.6))

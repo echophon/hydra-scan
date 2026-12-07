@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -72,6 +72,12 @@
  *   arabesque, whitneyRose and whitneyLissajous loop over every point (n ≤ 1024):
  *   cost ∝ n·strobe. Measured on an M2 Max at 1080p, one output: n·strobe ≈ 1000 holds 60 fps;
  *   budget about a quarter of that on a base M1.
+ *   whitneyBy(cv, n, ratio, depth, radius, td, spot, glow, gain, expo, strobe, cx, cy)  src
+ *       whitney with a per-pixel ratio: ratio + depth·cv.r, where cv is any chain (noise,
+ *       osc, shape, another output). Each region shows the figure at its own moment of the
+ *       cycle: a canon laid out in space, at whitney's cost. cv.r = 0 is exactly whitney.
+ *       (A chain passed as a float argument fails silently in Hydra 1.4, which is why this is a
+ *       separate function.) Rotate it with .spin(), which keeps it round; move it with cx, cy.
  *   hydraScanimate.tonic(rate, Q, pull, offset)  → () => ratio
  *       Runs at `rate` cycles/s but slows near every p/q with q ≤ Q so resonances hold
  *       (pull 0 = linear … 1 = momentary stop). Never reverses.
@@ -120,6 +126,29 @@
  *   Measured (M2 Max, Metal): plain k = .90 / .98 stall at exactly 5 / 25 out of 255, the
  *   P7 power law at 3/255. With dither they all reach 0. Costs the same as plain feedback.
  *
+ * ─── Camera–monitor feedback (Crutchfield, Physica D 10, 1984) ──────────────
+ *   A camera filming its own monitor is a map I(n+1) = T(I(n)) applied once per frame. Plain
+ *   src(o0) feedback gets three things wrong: outputs wrap at the edge (the monitor's surround is
+ *   black), are nearest-sampled (a rotating loop shuffles pixels instead of blurring them), and
+ *   rotate() is not aspect-correct (every pass shears on a wide canvas). These fix that:
+ *   <chain>.spin(angle, zoom, cx, cy)                             coord
+ *       Rotate (radians, as rotate) and zoom (> 1 magnifies) about (cx, cy) in square screen
+ *       units. Use it in loops and on figures (whitney…) instead of rotate().
+ *   monitor(tex, focus, taps, bezel)                              src
+ *       The camera's view of tex: bilinear filtering, a Gaussian focus σ = focus (height units)
+ *       over taps ≤ 16 jittered points (taps 1 = bilinear only), black outside the screen with a
+ *       soft edge `bezel` wide. Coord functions after it are the optics: .spin, .scale,
+ *       .modulate (magnets), a blended .scale(1, −1, 1) (a mirror).
+ *   <light>.vidicon(prev, lag, leak, sigma, dither)               color
+ *       The tube's memory added to the incoming light: lag·prev + leak·(Gaussian σ blur of prev),
+ *       stochastically rounded (dither 1) so trails reach black in 8 bits. Decay (lag),
+ *       diffusion (leak, sigma) and gain (an upstream .color()) are separate knobs. leak 0 is
+ *       .persist(prev, lag); lag 0, leak 0 just adds the rounding to a plain loop.
+ *   A loop: monitor(o0).spin(0.698, 0.99).color(1.1, 1.1, 1.1).contrast(1.5).add(stimulus)
+ *           .vidicon(o0, 0, 0).out(o0)    with fps = 30: 40° per pass makes ninefold flowers.
+ *   Keep the loop gain below 1 where it should die out: a feedback gain f·(1 + …) above 1 fills
+ *   the screen. Avoid colorama() inside a loop: it adds to saturation and value too.
+ *
  * ─── Digital slit-scan / time displacement ──────────────────────────────────
  *   timeHistory.record(o0, { frames: 64, scale: 0.5 })      (defaults)
  *       Keeps the last N frames of an output in a texture atlas (RGBA8).
@@ -150,7 +179,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.5.0'
+  const VERSION = '0.6.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -521,11 +550,11 @@
       float acc = 0.0;`
   const WHITNEY_TAIL = `
       return vec4(vec3(1.0 - exp(-gain * acc)), 1.0);`
-  const whitneyStrobe = (body) => `
+  const whitneyStrobe = (body, ratioExpr = 'ratio') => `
       for (int m = 0; m < 16; m++) {
         float fm = float(m);
         if (fm >= M) break;
-        float s = fract(ratio - expo * fm / max(M - 1.0, 1.0));
+        float s = fract(${ratioExpr} - expo * fm / max(M - 1.0, 1.0));
         ${body}
       }`
   const whitneyCommon = [
@@ -565,6 +594,39 @@
           float a = TAU * fract(ts * i);
           vec2 q = (dr * i) * vec2(cos(a), sin(a));` + WHITNEY_SPOT + `
         }`) + WHITNEY_TAIL,
+  })
+
+  // whitneyBy: the same field with a per-pixel ratio, ratio + depth·cv.r. Each region of the
+  // screen shows the figure at its own moment of the cycle (a spatial canon / time map), at
+  // whitney's cost: every pixel runs its own ring gather. cv is any chain (a patch cable).
+  setFunction({
+    name: 'whitneyBy',
+    type: 'src',
+    inputs: [
+      { type: 'vec4', name: 'cv', default: 0 },
+      { type: 'float', name: 'n', default: 360 },
+      { type: 'float', name: 'ratio', default: 0.0 },
+      { type: 'float', name: 'depth', default: 0.002 },
+      { type: 'float', name: 'radius', default: 0.45 },
+      { type: 'float', name: 'td', default: 1.0 },
+      ...whitneyCommon,
+    ],
+    glsl: WHITNEY_HEAD + `
+      float rp = ratio + depth * cv.r;
+      float N = clamp(floor(n), 1.0, 100000.0);
+      float dr = radius / N;
+      float i0 = floor(length(p) / dr + 0.5);
+      float W = min(ceil(reach / dr), 96.0);
+      ` + whitneyStrobe(`
+        float ts = fract(td * s);
+        for (int j = 0; j < 193; j++) {
+          float fj = float(j);
+          if (fj > 2.0 * W) break;
+          float i = i0 - W + fj;
+          if (i < 1.0 || i > N) continue;
+          float a = TAU * fract(ts * i);
+          vec2 q = (dr * i) * vec2(cos(a), sin(a));` + WHITNEY_SPOT + `
+        }`, 'rp') + WHITNEY_TAIL,
   })
 
   // Arabesque (1975) root action: n points on a circle, point i pushed right by i·ratio of the
@@ -986,6 +1048,98 @@
       return vec4(_c0.rgb + amount * acc / ws, _c0.a);`,
   })
 
+  // ── Camera–monitor feedback (Crutchfield 1984, research/notes/12) ──────────
+  // .spin: an aspect-correct similarity about (cx, cy). Built-in rotate() works in 0–1 units,
+  // so on a wide canvas every rotated figure (and every feedback pass) is squashed into an
+  // ellipse; spin rotates in screen-square units. zoom > 1 magnifies, like scale().
+  setFunction({
+    name: 'spin',
+    type: 'coord',
+    inputs: [
+      { type: 'float', name: 'angle', default: 0.0 },
+      { type: 'float', name: 'zoom', default: 1.0 },
+      { type: 'float', name: 'cx', default: 0.5 },
+      { type: 'float', name: 'cy', default: 0.5 },
+    ],
+    glsl: `
+      vec2 asp = vec2(resolution.x / resolution.y, 1.0);
+      vec2 d = (_st - vec2(cx, cy)) * asp;
+      float cs = cos(angle), sn = sin(angle);
+      d = mat2(cs, -sn, sn, cs) * d / max(zoom, 1e-4);
+      return vec2(cx, cy) + d / asp;`,
+  })
+
+  // monitor: the camera's view of the screen in a feedback loop. Reads tex at the incoming
+  // coordinate (so .spin/.scale/.modulate/.kaleid upstream are the camera's optics) with
+  // bilinear filtering done by hand (outputs are nearest-sampled, which only permutes pixels
+  // under rotation), a Gaussian focus σ over `taps` jittered points, and BLACK outside the
+  // screen (src() wraps instead), with a soft bezel. This is what bounds Crutchfield's regress.
+  setFunction({
+    name: 'monitor',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'float', name: 'focus', default: 0.0015 },
+      { type: 'float', name: 'taps', default: 8 },
+      { type: 'float', name: 'bezel', default: 0.004 },
+    ],
+    glsl: `
+      vec2 e = 1.0 / resolution.xy;
+      float T = clamp(floor(taps), 1.0, 16.0);
+      float sg = max(focus, 1e-6);` + DITHER + `
+      vec3 acc = vec3(0.0);
+      float ws = 0.0;
+      for (int k = 0; k < 16; k++) {
+        float fk = float(k);
+        if (fk >= T) break;
+        float r = T > 1.5 ? 2.0 * sg * sqrt((fk + h) / T) : 0.0;   // stratified over a 2σ disc
+        float a = 2.3999632 * fk + 6.2831853 * h;
+        vec2 qq = _st + r * vec2(cos(a) * resolution.y / resolution.x, sin(a));
+        float w = exp(-0.5 * r * r / (sg * sg));
+        vec2 px = qq * resolution.xy - 0.5;
+        vec2 f = fract(px), b0 = (floor(px) + 0.5) * e;
+        vec3 c = mix(mix(texture2D(tex, b0).rgb, texture2D(tex, b0 + vec2(e.x, 0.0)).rgb, f.x),
+                     mix(texture2D(tex, b0 + vec2(0.0, e.y)).rgb, texture2D(tex, b0 + e).rgb, f.x), f.y);
+        acc += w * c;
+        ws += w;
+      }
+      float bz = max(bezel, 1e-5);
+      vec2 m = smoothstep(vec2(0.0), vec2(bz), _st) * smoothstep(vec2(0.0), vec2(bz), 1.0 - _st);
+      return vec4(acc / ws * m.x * m.y, 1.0);`,
+  })
+
+  // .vidicon: the camera tube's storage terms (Crutchfield eq. 4) added to the incoming light
+  // (the chain): lag·prev + leak·(Gaussian σ blur of prev), stochastically rounded like
+  // .persist so trails reach black in 8 bits. Separates decay (lag), diffusion (leak) and
+  // gain (upstream .color()), which plain feedback merges. leak 0 = .persist(prev, lag).
+  setFunction({
+    name: 'vidicon',
+    type: 'color',
+    inputs: [
+      { type: 'sampler2D', name: 'prev', default: out0 },
+      { type: 'float', name: 'lag', default: 0.25 },
+      { type: 'float', name: 'leak', default: 0.08 },
+      { type: 'float', name: 'sigma', default: 0.002 },
+      { type: 'float', name: 'dither', default: 1.0 },
+    ],
+    glsl: `
+      vec2 st = gl_FragCoord.xy / resolution.xy;
+      vec2 sx = vec2(resolution.y / resolution.x, 1.0) * sigma;   // σ in height units, aspect-correct
+      vec3 old = texture2D(prev, st).rgb;
+      vec3 g = vec3(0.0);
+      float ws = 0.0;
+      for (int j = -2; j <= 2; j++) {
+        for (int i = -2; i <= 2; i++) {
+          vec2 o = vec2(float(i), float(j));                       // 5×5 taps over ±2σ
+          float w = exp(-0.5 * dot(o, o));
+          g += w * texture2D(prev, st + o * sx).rgb;
+          ws += w;
+        }
+      }
+      vec3 v = lag * old + leak * g / ws + _c0.rgb;` + DITHER + `
+      return vec4(max(v + dither * (h - 0.5) / 255.0, 0.0), 1.0);`,
+  })
+
   // Frame time from Hydra's clock, shared by every caller in a frame (clamped for tab stalls).
   let dtLast = null
   let dtVal = 1 / 60
@@ -1214,5 +1368,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo slit timeHistory .timeMap .chrono`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney whitneyBy arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon slit timeHistory .timeMap .chrono`)
 })()
