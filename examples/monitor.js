@@ -8,7 +8,7 @@
 //   A Crutchfield loop: monitor(o0).spin(φ, b).color(f).contrast(…).add(stimulus).vidicon(o0, 0, 0).out(o0)
 //   o0 φ = 40°: a ninefold flower that holds · o1 zoom out (b < 1): the infinite regress of screens
 //   o2 b > 1: each flash bursts outward and leaves · o3 the o0 loop with plain src() feedback, for comparison
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 fps = 30   // one pass per 1984 video frame: the symmetry depends on the angle per pass
 
 const flash = () => shape(100, 0.12, 0.05).scroll(() => 0.25 * Math.sin(time * 0.3), () => 0.15 * Math.cos(time * 0.4)).color(0.4, 0.8, 1)

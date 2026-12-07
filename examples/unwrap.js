@@ -7,7 +7,7 @@
 //   o2 the probe over time: the column histogram of o1 (the values along one radius), one column per pass (slit),
 //      so x is time and so the gain: the loop's own route from dying out to a flower to saturation
 //   o3 one ring (r = 0.1) of o0, one row per pass (newest at the bottom): a space–time diagram of the ring
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const s = hydraScanimate.step(5)   // 5 loop passes a second (the symmetry depends on the angle per pass, not on time)
 const px = 6                       // the strip charts move 6 px per pass
 const T = width / (px * 5)         // one gain sweep per screen width

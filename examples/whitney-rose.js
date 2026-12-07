@@ -3,7 +3,7 @@
 //   Point i at angle 2π·td·ratio·i and radius radius·sin(2π·rd·ratio·i).
 //   td = rd: a circle tangent to the centre (Whitney's diagonal); otherwise roses r = sin((rd/td)θ).
 //   o0 td 1 rd 3 · o1 td = rd (the circle) · o2 td 2 rd 5 with glow · o3 td 3 rd 4, open shutter
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 whitneyRose(360, tonic(1 / 150, 6, 0.95), 1, 3).color(1, 0.4, 0.7).out(o0)

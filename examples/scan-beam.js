@@ -1,7 +1,7 @@
 // scanBeam — forward-mapped Scanimate raster, one source through three beam settings.
 //   scanBeam(tex, lines, size, amp, kx, bx, ky, beam, gain)
 //   o0 source · o1 sliver (size→0 collapses to a hot line) · o2 bend · o3 fold (light adds)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 
 // Lightbox artwork: scanBeam only reads luminance
 shape(4, 0.3, 0.01).repeat(3, 2)

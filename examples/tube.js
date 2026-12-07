@@ -6,7 +6,7 @@
 //   In a feedback loop the curve is what makes patterns: put it where the 8-bit clamp used to decide.
 //   o0 a ramp through the default curve (top) vs untouched (bottom) · o1 a camera loop with a soft ceiling
 //   o2 the inverting loop (Crutchfield's colour waves at φ ≈ −40°) · o3 knee sweeping on a bright osc
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 fps = 30
 
 const ramp = () => gradient(0).r()

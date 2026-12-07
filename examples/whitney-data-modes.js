@@ -1,0 +1,16 @@
+// whitneyData modes — the three channels on their own, and what they show.
+//   o0 r: the light (identical to whitney with the same arguments)
+//   o1 g: index i/N — the figure's points ramp from dark (first, at the centre) to white (last, outside)
+//   o2 b: phase fract(ratio·i) — near ratio = p/q only q values occur, so the q arms come out as q greys
+//   o3 rgb all at once (how the data looks raw)
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+const { tonic } = hydraScanimate
+const r = tonic(1 / 200, 6, 0.95)
+const D = () => whitneyData(720, r, 0.45, 1, 0.005, 0.5, 2)
+
+D().r().out(o0)
+D().g().mult(D().r().thresh(0.1, 0.05)).out(o1)
+D().b().mult(D().r().thresh(0.1, 0.05)).out(o2)
+D().out(o3)
+
+render()

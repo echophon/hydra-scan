@@ -1,6 +1,6 @@
 // arabesqueBy modes — the same cv (a horizontal ramp), one argument at a time.
 //   o0 depth 0 → 0.01 · o1 mx swinging (polarity switch) with depth 0.004 · o2 span 1 → 4 · o3 strobe 6 over expo (open shutter)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const r = () => 1 / 4 + 0.001 * Math.sin(time * 0.2)
 const cv = () => gradient().r()
 

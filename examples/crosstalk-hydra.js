@@ -5,7 +5,7 @@
 //      linearly, so where its colours meet they cancel toward grey
 //   o2 a Hydra kaleidoscope regress (rotate, scale, kaleid) with the coupling: rainbow rings fall inward
 //   o3 the antisymmetric matrix applied once to an osc, c swinging −0.3 ↔ 0.3: a linear hue turn (with c = 0 the osc as is)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const dot = () => shape(100, 0.05, 0.02).scroll(() => 0.25 * Math.sin(time * 0.4), () => 0.2 * Math.cos(time * 0.3)).color(0.6, 0, 0)
 
 src(o0).modulate(noise(3, 0.05), 0.004).scale(1.004).crosstalk(0.06, -0.06, -0.06, 0.06, 0.06, -0.06).color(0.97, 0.97, 0.97).add(dot()).vidicon(o0, 0, 0).out(o0)

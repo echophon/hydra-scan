@@ -5,7 +5,7 @@
 //   Plain feedback freezes where one frame's loss is under half a step (0.98 → a 25/255 haze).
 //   dither 1 adds ±½ step of noise before the store, so the average keeps falling to 0.
 //   o0 plain feedback (grey haze) · o1 .persist, same k · o2 P39 green · o3 P7-style power-law amber
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 
 // A small figure wandering around the quad: every place it has been is a test of the tail
 const fig = () => lissajous(3, 2, () => time * 2, () => time * 0.5, 0.25, 120, 1.5, 1, 1,

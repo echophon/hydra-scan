@@ -1,7 +1,7 @@
 // timeTunnel — Doctor Who (1973 titles): a circular slit-scan tunnel that twists as it recedes.
 //   timeTunnel(art, R, near, far, travel, phase, expo, twist, spin, smear, taps)
 //   phase ↑ flies forward · twist = turns per e-fold of depth (log spiral) · spin rotates it all
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 
 // Artwork: art y wraps around the tunnel, art x runs down its length.
 // Rows of light become streaks around the wall; their on/off segments rush at the camera.
