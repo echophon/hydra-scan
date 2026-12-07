@@ -2,7 +2,7 @@
 //   o0 a waveform-monitor view of live Hydra video (o3): each column's tones, as on a studio scope
 //   o1 the bifurcation diagram laid over its own (dimmed) lattice with .lightAlpha()
 //   o2 the lattice for o1: r 2.9 → 3.6, f∘f per step, so still bands · o3 the video o0 reads
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()
 const s = hydraScanimate.step(8, 3)
 const seed = () => gradient(0).g().color(0.8, 0.8, 0.8).add(solid(0.1, 0.1, 0.1))

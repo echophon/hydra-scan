@@ -9,7 +9,7 @@
 //   o1 r = 3.55 everywhere: domains of the 4-cycle with nested contour lines
 //   o2 the same lattice with r set per pixel by a slow osc: the pattern follows the r field
 //   o3 logistic as a one-pass look on an image (r = 4 folds the tones: 0.5 → 1, 0 and 1 → 0)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()                // seed: 1 for the first 0.1 s
 const s = hydraScanimate.step(8, 3)             // clock: 8 steps a second (every frame for the first 3 s)
 const seed = () => noise(1.5, 0).color(0.4, 0.4, 0.4).add(solid(0.5, 0.5, 0.5))   // smooth, 0.1 … 0.9

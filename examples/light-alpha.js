@@ -4,7 +4,7 @@
 //   The light sources here (whitney, lissajous, scanBeam…) output alpha 1, so plain .layer() replaces
 //   the scene with black. .add() also works but saturates; this keeps the scene's colour under the light.
 //   o0 plain layer: the scene is gone · o1 layer(… .lightAlpha()) · o2 .add() for comparison · o3 a beam over video-like noise
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.9.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const scene = () => osc(6, 0.03, 1.2).rotate(0.4).color(0.5, 0.5, 0.5)
 const fig = () => whitney(720, tonic(1 / 120, 6, 0.95), 0.45, 1, 0.003, 1, 2).color(1, 0.8, 0.4)
