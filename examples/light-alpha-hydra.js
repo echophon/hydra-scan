@@ -3,7 +3,7 @@
 //   o1 into mask(): alpha-free, but the light picks the pixels of a scene (a light-shaped window)
 //   o2 lightAlpha into feedback: a trail layered over a fading copy of itself
 //   o3 after .tube(): shape the light first, then lay it over a gradient
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 150, 6, 0.95)
 

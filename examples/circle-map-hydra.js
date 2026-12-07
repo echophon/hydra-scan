@@ -1,14 +1,15 @@
-// circleMap × Hydra.
-//   o0 circleMap as a colour stage on video-like input: bends and wraps the tones (a phase-wrap look)
-//   o1 circleMapBy with Ω from a drifting osc (0.2 … 0.45): bands where Ω is locked hold still, the rest shimmer
-//   o2 circleMapBy with cv from a moving shape: Ω changes under it, so locking breaks where it passes
-//   o3 the (Ω, K) plane seeded with a colour osc: each channel runs its own map, so locking shows as colour
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
-const k = hydraScanimate.kick()
+// circleMap × Hydra — one pass of the map as a colour stage (no loop): it adds Ω and bends the tones
+// with a sine, wrapping at 1, so smooth inputs get folds and sharp phase-wrap edges.
+//   o0 on video-like input: osc + modulate, Ω turning slowly
+//   o1 circleMapBy with Ω from an osc: bands of different offset drifting across a gradient
+//   o2 on a Whitney figure's glow: bright cores wrap around to dark (a contour look)
+//   o3 after .kaleid(): the wraps become rings, K breathing
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
+const { tonic } = hydraScanimate
 
 osc(4, 0.05, 1.2).modulate(noise(2, 0.1), 0.2).circleMap(1.2, () => time * 0.03).out(o0)
-src(o1).circleMapBy(osc(3, 0.03), 0.95, 0.95, 0.2, 0.45).grain(0.002).blend(gradient(0).g(), k).out(o1)
-src(o2).circleMapBy(shape(100, 0.25, 0.3).scrollX(() => 0.3 * Math.sin(time * 0.3)).add(solid(0.3, 0.9)), 0, 1, 0, 1).blend(gradient(0).g(), k).out(o2)
-src(o3).circleMapBy(gradient(0), 0, 1.5, 0, 1).grain(0.002).blend(osc(10, 0, 1.5), k).out(o3)
+gradient(1).circleMapBy(osc(3, 0.05), 0.9, 0.9, 0, 0.5).out(o1)
+whitney(720, tonic(1 / 150, 6, 0.95), 0.45, 1, 0.012, 1, 6).circleMap(0.6, 0.1).color(1, 0.8, 0.5).out(o2)
+shape(100, 0, 1.5).kaleid(6).circleMap(() => 0.7 + 0.5 * Math.sin(time * 0.3), 0.2).color(0.5, 0.8, 1).out(o3)
 
 render()

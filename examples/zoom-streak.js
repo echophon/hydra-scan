@@ -2,7 +2,7 @@
 //   zoomStreak(tex, K, Z, fade, cx, cy)
 //   K taps (≤128) · Z < 0 trails outward, Z > 0 inward · fade 0 = hard box … 1 = fade to black
 //   o0 title · o1 outward · o2 hard box swinging out ↔ in · o3 centre follows the mouse
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 await loadScript('https://cdn.jsdelivr.net/gh/geikha/hyper-hydra@2c62e3f244091a121c5aa6aa6237c2b723ed6a21/hydra-text.js')
 
 // zoomStreak takes a texture, so the title is rendered into o0 and streaked from there

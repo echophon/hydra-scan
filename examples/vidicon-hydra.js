@@ -4,7 +4,7 @@
 //      value as well as hue, so black is lifted and the loop fills up)
 //   o2 the two-output τ-sum: o3 keeps a long average of o2 (the tube's charge) that is fed back into o2
 //   o3 that slow average itself (persist), a ghost of everything o2 showed
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.1/hydra-scanimate.js')
 fps = 30
 const seed = () => shape(4, 0.05, 0.01).rotate(() => time).scroll(() => 0.25 * Math.sin(time * 0.5), 0).color(0.4, 0.9, 1)
 
