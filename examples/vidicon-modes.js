@@ -1,7 +1,7 @@
 // vidicon modes — one knob at a time on the same moving dot.
 //   o0 lag 0.5 → 0.98 (leak 0) · o1 leak 0 → 0.9 (lag 0, σ 0.005) · o2 sigma 0.001 → 0.02 (leak 0.85)
 //   o3 dither 0 (left half: the trail stalls as a grey haze) vs 1 (right half: fades to black)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
 fps = 30
 const dot = () => shape(100, 0.04, 0.01).scroll(() => 0.3 * Math.sin(time * 0.8), () => 0.2 * Math.sin(time * 1.3)).color(1, 0.8, 0.4)
 

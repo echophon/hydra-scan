@@ -3,7 +3,7 @@
  * https://hydra.ojack.xyz  (tested against hydra-synth 1.4.0, WebGL1/regl)
  *
  * Load in the editor (served by jsDelivr from the tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraScanimate.version` exists afterwards.
  *
@@ -78,6 +78,14 @@
  *       cycle: a canon laid out in space, at whitney's cost. cv.r = 0 is exactly whitney.
  *       (A chain passed as a float argument fails silently in Hydra 1.4, which is why this is a
  *       separate function.) Rotate it with .spin(), which keeps it round; move it with cx, cy.
+ *   arabesqueBy(cv, n, ratio, depth, …) · whitneyRoseBy(cv, n, ratio, depth, …)
+ *   whitneyLissajousBy(cv, n, ratio, depth, …)                     src
+ *       The same per-pixel twin for each figure: the base function's arguments with cv first
+ *       and depth after ratio. cv.r = 0 reproduces the base function exactly.
+ *   <light>.lightAlpha()                                          color
+ *       Light → coverage for laying a figure over a scene: alpha = brightest channel L,
+ *       colour = rgb / L, so bg.layer(fig.lightAlpha()) = bg·(1 − L) + fig. These sources
+ *       output alpha 1, so a plain .layer() would replace the scene with black.
  *   hydraScanimate.tonic(rate, Q, pull, offset)  → () => ratio
  *       Runs at `rate` cycles/s but slows near every p/q with q ≤ Q so resonances hold
  *       (pull 0 = linear … 1 = momentary stop). Never reverses.
@@ -144,6 +152,14 @@
  *       stochastically rounded (dither 1) so trails reach black in 8 bits. Decay (lag),
  *       diffusion (leak, sigma) and gain (an upstream .color()) are separate knobs. leak 0 is
  *       .persist(prev, lag); lag 0, leak 0 just adds the rounding to a plain loop.
+ *   <chain>.tube(gamma, knee, contrast, bright, invert)          color
+ *       The tube/monitor response: I^gamma, contrast about mid-grey, bright (DC), invert 1 = the
+ *       negative about the bias, and a soft ceiling above `knee` (exponential approach to 1, not
+ *       a clip). The loop's nonlinearity as a control. Defaults: 0.75, 0.85, 1, 0, 0.
+ *   <chain>.grain(amount, seed, mono)                             color
+ *       Zero-mean white noise with standard deviation `amount`, new per pixel and frame;
+ *       independent per channel (mono 1 = luma grain). ≈ 0.01 is Crutchfield's noise floor:
+ *       it lets a loop with gain > 1 start from black and breaks the exact cycles 8 bits allow.
  *   A loop: monitor(o0).spin(0.698, 0.99).color(1.1, 1.1, 1.1).contrast(1.5).add(stimulus)
  *           .vidicon(o0, 0, 0).out(o0)    with fps = 30: 40° per pass makes ninefold flowers.
  *   Keep the loop gain below 1 where it should die out: a feedback gain f·(1 + …) above 1 fills
@@ -179,7 +195,7 @@
  */
 ;(() => {
   const NAME = 'hydra-scanimate'
-  const VERSION = '0.6.0'
+  const VERSION = '0.7.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   // ── environment ──────────────────────────────────────────────────────────
@@ -566,12 +582,25 @@
     { type: 'float', name: 'cx', default: 0.5 },
     { type: 'float', name: 'cy', default: 0.5 },
   ]
+  // Registers a Whitney source and its per-pixel twin <name>By(cv, n, ratio, depth, …rest), whose
+  // ratio is ratio + depth·cv.r: every pixel runs the figure at its own moment of the cycle.
+  // glsl(HEAD, R) builds the shader from the shared head and the ratio expression R.
+  const defWhitney = ({ name, inputs, glsl }) => {
+    setFunction({ name, type: 'src', inputs, glsl: glsl(WHITNEY_HEAD, 'ratio') })
+    const [nIn, rIn, ...rest] = inputs
+    setFunction({
+      name: name + 'By',
+      type: 'src',
+      inputs: [{ type: 'vec4', name: 'cv', default: 0 }, nIn, rIn, { type: 'float', name: 'depth', default: 0.002 }, ...rest],
+      glsl: glsl(WHITNEY_HEAD + `
+      float rp = ratio + depth * cv.r;`, 'rp'),
+    })
+  }
 
   // Digital Harmony ch. XII "COLUMNBC": point i at angle 2π·td·ratio·i, radius radius·i/n.
   // Radius is monotone in i, so each pixel only visits the points whose ring it is near.
-  setFunction({
+  defWhitney({
     name: 'whitney',
-    type: 'src',
     inputs: [
       { type: 'float', name: 'n', default: 360 },
       { type: 'float', name: 'ratio', default: 0.0 },
@@ -579,7 +608,7 @@
       { type: 'float', name: 'td', default: 1.0 },
       ...whitneyCommon,
     ],
-    glsl: WHITNEY_HEAD + `
+    glsl: (HEAD, R) => HEAD + `
       float N = clamp(floor(n), 1.0, 100000.0);
       float dr = radius / N;
       float i0 = floor(length(p) / dr + 0.5);
@@ -593,47 +622,13 @@
           if (i < 1.0 || i > N) continue;
           float a = TAU * fract(ts * i);
           vec2 q = (dr * i) * vec2(cos(a), sin(a));` + WHITNEY_SPOT + `
-        }`) + WHITNEY_TAIL,
-  })
-
-  // whitneyBy: the same field with a per-pixel ratio, ratio + depth·cv.r. Each region of the
-  // screen shows the figure at its own moment of the cycle (a spatial canon / time map), at
-  // whitney's cost: every pixel runs its own ring gather. cv is any chain (a patch cable).
-  setFunction({
-    name: 'whitneyBy',
-    type: 'src',
-    inputs: [
-      { type: 'vec4', name: 'cv', default: 0 },
-      { type: 'float', name: 'n', default: 360 },
-      { type: 'float', name: 'ratio', default: 0.0 },
-      { type: 'float', name: 'depth', default: 0.002 },
-      { type: 'float', name: 'radius', default: 0.45 },
-      { type: 'float', name: 'td', default: 1.0 },
-      ...whitneyCommon,
-    ],
-    glsl: WHITNEY_HEAD + `
-      float rp = ratio + depth * cv.r;
-      float N = clamp(floor(n), 1.0, 100000.0);
-      float dr = radius / N;
-      float i0 = floor(length(p) / dr + 0.5);
-      float W = min(ceil(reach / dr), 96.0);
-      ` + whitneyStrobe(`
-        float ts = fract(td * s);
-        for (int j = 0; j < 193; j++) {
-          float fj = float(j);
-          if (fj > 2.0 * W) break;
-          float i = i0 - W + fj;
-          if (i < 1.0 || i > N) continue;
-          float a = TAU * fract(ts * i);
-          vec2 q = (dr * i) * vec2(cos(a), sin(a));` + WHITNEY_SPOT + `
-        }`, 'rp') + WHITNEY_TAIL,
+        }`, R) + WHITNEY_TAIL,
   })
 
   // Arabesque (1975) root action: n points on a circle, point i pushed right by i·ratio of the
   // field width span·radius, wrapping at its edge. mx/my = Whitney's polarity switch (+1 → −1).
-  setFunction({
+  defWhitney({
     name: 'arabesque',
-    type: 'src',
     inputs: [
       { type: 'float', name: 'n', default: 360 },
       { type: 'float', name: 'ratio', default: 0.0 },
@@ -643,7 +638,7 @@
       { type: 'float', name: 'my', default: 1.0 },
       ...whitneyCommon,
     ],
-    glsl: WHITNEY_HEAD + `
+    glsl: (HEAD, R) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       float R = max(span * radius, 1e-4);
       float da = TAU / N;
@@ -659,15 +654,14 @@
             vec2 q = vec2(x, y);` + WHITNEY_SPOT + `
           }
           z = vec2(z.x * w.x - z.y * w.y, z.x * w.y + z.y * w.x);
-        }`) + WHITNEY_TAIL,
+        }`, R) + WHITNEY_TAIL,
   })
 
   // Whitney's TD/RD differential pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i).
   // td = rd gives r = sin θ, "a simple circle tangent to the center" on the table's diagonal;
   // other pairs trace roses r = sin((rd/td)·θ). Brute force over n (≤ 1024) with a ring reject.
-  setFunction({
+  defWhitney({
     name: 'whitneyRose',
-    type: 'src',
     inputs: [
       { type: 'float', name: 'n', default: 360 },
       { type: 'float', name: 'ratio', default: 0.0 },
@@ -676,7 +670,7 @@
       { type: 'float', name: 'radius', default: 0.45 },
       ...whitneyCommon,
     ],
-    glsl: WHITNEY_HEAD + `
+    glsl: (HEAD, R) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       float rho = length(p);
       ` + whitneyStrobe(`
@@ -692,15 +686,14 @@
           }
           zt = vec2(zt.x * wt.x - zt.y * wt.y, zt.x * wt.y + zt.y * wt.x);
           zr = vec2(zr.x * wr.x - zr.y * wr.y, zr.x * wr.y + zr.y * wr.x);
-        }`) + WHITNEY_TAIL,
+        }`, R) + WHITNEY_TAIL,
   })
 
   // Matrix-style "clustering and dispersal" along an invisible 3D Lissajous: point i at curve
   // parameter φ = 2π·ratio·i, P = (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ), perspective persp.
   // phase sweeps the x:y phase (the figure tumbles). Integer a, b, c close the curve. Brute force over n (≤ 1024) with an x-band reject.
-  setFunction({
+  defWhitney({
     name: 'whitneyLissajous',
-    type: 'src',
     inputs: [
       { type: 'float', name: 'n', default: 360 },
       { type: 'float', name: 'ratio', default: 0.0 },
@@ -712,7 +705,7 @@
       { type: 'float', name: 'persp', default: 0.2 },
       ...whitneyCommon,
     ],
-    glsl: WHITNEY_HEAD + `
+    glsl: (HEAD, R) => HEAD + `
       float N = clamp(floor(n), 1.0, 1024.0);
       ` + whitneyStrobe(`
         float fa = TAU * a, fb = TAU * b, fc = TAU * c;
@@ -732,7 +725,7 @@
           za = vec2(za.x * wa.x - za.y * wa.y, za.x * wa.y + za.y * wa.x);
           zb = vec2(zb.x * wb.x - zb.y * wb.y, zb.x * wb.y + zb.y * wb.x);
           zc = vec2(zc.x * wc.x - zc.y * wc.y, zc.x * wc.y + zc.y * wc.x);
-        }`) + WHITNEY_TAIL,
+        }`, R) + WHITNEY_TAIL,
   })
 
   // Tonic gravity (note 06 §5.1): a ratio that runs at `rate` cycles/s but slows near every
@@ -1140,6 +1133,63 @@
       return vec4(max(v + dither * (h - 0.5) / 255.0, 0.0), 1.0);`,
   })
 
+  // .tube: the response curve the feedback equations leave out (note 12 §6.3): the camera's
+  // I^γ, the monitor's contrast (about mid-grey) and brightness, inversion s = −1 about the
+  // bias, and a soft ceiling: values above `knee` approach 1 exponentially instead of clipping.
+  // The nonlinearity of a loop becomes a control rather than an accident of the 8-bit clamp.
+  setFunction({
+    name: 'tube',
+    type: 'color',
+    inputs: [
+      { type: 'float', name: 'gamma', default: 0.75 },
+      { type: 'float', name: 'knee', default: 0.85 },
+      { type: 'float', name: 'contrast', default: 1.0 },
+      { type: 'float', name: 'bright', default: 0.0 },
+      { type: 'float', name: 'invert', default: 0.0 },
+    ],
+    glsl: `
+      vec3 x = pow(clamp(_c0.rgb, 0.0, 1.0), vec3(max(gamma, 0.01)));
+      x = (x - 0.5) * contrast + 0.5 + bright;
+      x = mix(x, 1.0 - x, clamp(invert, 0.0, 1.0));
+      float kn = clamp(knee, 0.0, 0.999);
+      vec3 over = max(x - kn, 0.0);
+      x = min(x, vec3(kn)) + (1.0 - kn) * (1.0 - exp(-over / (1.0 - kn)));
+      return vec4(max(x, 0.0), _c0.a);`,
+  })
+
+  // .grain: zero-mean white noise, standard deviation `amount`, new every pixel and frame
+  // (Crutchfield's ≈ 1% floor). In a loop it seeds bursts from a black screen and breaks the
+  // exact cycles an 8-bit map can lock into. mono 1 = the same value in r, g, b (luma grain).
+  setFunction({
+    name: 'grain',
+    type: 'color',
+    inputs: [
+      { type: 'float', name: 'amount', default: 0.01 },
+      { type: 'float', name: 'seed', default: 0.0 },
+      { type: 'float', name: 'mono', default: 0.0 },
+    ],
+    glsl: `
+      vec2 hc = gl_FragCoord.xy + vec2(mod(time * 60.0, 997.0) * 7.31, seed * 13.7);
+      vec3 h3 = fract(vec3(hc.xyx) * vec3(0.1031, 0.1030, 0.0973));          // hash33 (Hoskins), no sin():
+      h3 += dot(h3, h3.yxz + 33.33);                                         // independent per channel
+      h3 = fract((h3.xxy + h3.yxx) * h3.zyx);
+      h3 = mix(h3, vec3(h3.x), clamp(mono, 0.0, 1.0));
+      return vec4(_c0.rgb + amount * 3.4641016 * (h3 - 0.5), _c0.a);`,   // uniform on ±√3·amount: σ = amount
+  })
+
+  // .lightAlpha: light → coverage, for laying a light figure over a scene. Alpha = the brightest
+  // channel L, colour = rgb / L, so bg.layer(fig.lightAlpha()) = bg·(1 − L) + fig: the figure's
+  // light lands on the scene and dark parts are see-through. (Light sources here output alpha 1,
+  // so plain .layer() would replace the scene with black.) Use it as .layer()'s argument.
+  setFunction({
+    name: 'lightAlpha',
+    type: 'color',
+    inputs: [],
+    glsl: `
+      float L = max(_c0.r, max(_c0.g, _c0.b));
+      return vec4(L > 1e-5 ? clamp(_c0.rgb / L, 0.0, 1.0) : vec3(0.0), clamp(L, 0.0, 1.0));`,
+  })
+
   // Frame time from Hydra's clock, shared by every caller in a frame (clamped for tab stalls).
   let dtLast = null
   let dtVal = 1 / 60
@@ -1368,5 +1418,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney whitneyBy arabesque whitneyRose whitneyLissajous lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon slit timeHistory .timeMap .chrono`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel zoomStreak pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By twins) lissajous harmonograph oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha slit timeHistory .timeMap .chrono`)
 })()

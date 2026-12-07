@@ -2,7 +2,7 @@
 //   o0 focus σ sweeping 0 → 0.006: sharp detail ↔ smooth blobs (diffusion sets the minimum feature size)
 //   o1 taps 1 (bilinear only, left) vs 16 (right): the jitter of few taps acts as noise
 //   o2 bezel 0.002 → 0.05: a wider black edge bounds the loop more · o3 zoom stepping 0.7 / 0.9 / 1.0 / 1.1
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
 fps = 30
 const dot = () => shape(4, 0.05, 0.01).scroll(() => 0.25 * Math.sin(time * 0.6), 0).color(1, 0.7, 0.3)
 const loop = (o, focus, taps, bezel, zoom) => monitor(o, focus, taps, bezel).spin(1, zoom).color(0.93, 0.93, 0.93).add(dot()).vidicon(o, 0, 0).out(o)
