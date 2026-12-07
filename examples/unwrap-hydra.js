@@ -12,11 +12,11 @@ await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echo
 const A = [0.5, 0.5, 0, 1.1, 1]   // centre, radius 0 → 1.1 (past the corners), one turn
 const B = [0.5, 0.5, 0, 1.4, 1]   // the same with room for the lobes: beyond r1 the scroll would fract() back to the centre
 
-osc(24 * Math.PI, 0, 1.5).mult(osc(30, 0.3, 0).rotate(Math.PI / 2).color(0.6, 0.6, 0.6).add(solid(0.4, 0.4, 0.4))).wrap(0.5, 0.5, 0, 0.6, 1).out(o0)
+osc(24 * Math.PI, 0, 1.5).mult(osc(30, 0.03, 0).rotate(Math.PI / 2).color(0.6, 0.6, 0.6).add(solid(0.4, 0.4, 0.4))).wrap(0.5, 0.5, 0, 0.6, 1).out(o0)
 
-src(o2).unwrap(...B).modulateScrollY(osc(12 * Math.PI, 0.1), 0.06).wrap(...B).out(o1)
+src(o2).unwrap(...B).modulateScrollY(osc(12 * Math.PI, 0.03), 0.06).wrap(...B).out(o1)
 
-osc(20, 0.03, 1.1).modulate(noise(3, 0.1), 0.3).out(o2)
+osc(20, 0.01, 1.1).modulate(noise(3, 0.03), 0.3).out(o2)
 
 monitor(o3, 0, 1).unwrap(...A).scrollY(() => -1 / (1.1 * height)).wrap(...A).vidicon(o3, 0, 0)
   .layer(src(o2).mask(shape(100, 0.04, 0.01).scale(1, () => height / width, 1))).out(o3)
