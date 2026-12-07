@@ -1,5 +1,5 @@
 // Digital slit-scan: record o0's history, then sample it through live-coded time maps.
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
 
 // Source — swap for: s0.initCam(); src(s0).out(o0)
 shape(4, 0.5, 0.002).scale(1, 0.06, 1).rotate(() => time * 1.5)

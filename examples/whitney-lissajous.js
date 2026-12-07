@@ -4,7 +4,7 @@
 //   phase sweeps the x:y phase, so the figure tumbles.
 //   persp > 0 shrinks and dims the far side (the near side grows by 1/(1−persp): keep radius/(1−persp) < 0.5). At ratio = p/q the points bunch into q clusters.
 //   o0 3:2:1 · o1 tumbling (phase sweep) · o2 5:4:3 deep perspective · o3 1:1:2 open shutter
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.5.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 whitneyLissajous(360, tonic(1 / 120, 6, 0.95)).color(0.5, 1, 0.9).out(o0)
