@@ -1,6 +1,6 @@
 // Title sequence: a streaked title flies out of the 2001 stargate corridor.
 //   o1 art · o0 corridor (stargate) · o3 title (hydra-text) · o2 composite (shown)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
 await loadScript('https://cdn.jsdelivr.net/gh/geikha/hyper-hydra@2c62e3f244091a121c5aa6aa6237c2b723ed6a21/hydra-text.js')
 
 // Corridor art: rows of light (rays) cut into segments (motion), in cool gels so the title reads

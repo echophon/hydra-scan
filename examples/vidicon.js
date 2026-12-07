@@ -6,7 +6,7 @@
 //   Plain feedback merges decay, blur and gain into one .color(); here they are separate knobs.
 //   o0 lag only: a sharp trail · o1 leak: the trail spreads as it fades (smoke)
 //   o2 a monitor loop whose memory diffuses: blobs instead of fine rings · o3 a Whitney figure with a diffusing afterimage
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
 fps = 30
 const fig = () => lissajous(3, 2, () => time * 1.5, 0, 0.3, 120, 1.5, 1, 1, () => 0.5 + 0.25 * Math.sin(time * 0.4), 0.5).phosphor(1.5, 1, 0.7, 0.3)
 

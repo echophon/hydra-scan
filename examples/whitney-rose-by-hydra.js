@@ -1,7 +1,7 @@
 // whitneyRoseBy × Hydra.
 //   o0 .tube() + .lightAlpha() over a gradient · o1 the cv is a feedback copy of itself (the rose bends by its own past)
 //   o2 kaleid-free symmetry: .spin() and .add() of a mirrored copy (scale(1, −1, 1)) · o3 into .colorize-like colour with .colorama
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.8.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 150, 6, 0.95)
 
