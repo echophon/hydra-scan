@@ -4,7 +4,7 @@
 //   and every feedback pass shears. spin turns in square screen units.
 //   o0 rotate(): the three spokes lose their equal angles and lengths as they turn · o1 spin(): they keep them
 //   o2 spin with a pulsing zoom on an osc · o3 spin about an off-centre point
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.6.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.7.0/hydra-scanimate.js')
 
 const ring = () => whitney(360, 1 / 3, 0.45, 1, 0.004).color(1, 0.7, 0.3)   // three equal spokes, 120° apart
 
