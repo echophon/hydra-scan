@@ -7,7 +7,7 @@ await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echo
 const { tonic } = hydraScanimate
 
 // Sparse bright dots on black: where halation is easiest to see
-whitney(90, tonic(1 / 120, 5, 0.9), 0.42, 1, 0.006, 0, 4).out(o0)
+whitney(90, tonic(1 / 480, 5, 0.7, 0.23), 0.42, 1, 0.006, 0, 4).out(o0)
 
 src(o0).halo(o0, 0.035, 1.5).out(o1)
 

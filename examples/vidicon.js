@@ -7,8 +7,12 @@
 //   o0 lag only: a sharp trail · o1 leak: the trail spreads as it fades (smoke)
 //   o2 a monitor loop whose memory diffuses: blobs instead of fine rings · o3 a Whitney figure with a diffusing afterimage
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+
+// Argument groups, spread into the calls so each one shows only what it changes:
+const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis
+const plain = [0, 0, 0, 0, 0, 0, 0, 0]      // shape, modf, am, fm, circ, drive, expo, wheel: pure sines
 fps = 30
-const fig = () => oscillon(3, 2, () => time * 1.5, 0, 0.3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 1.5, 1, 1, () => 0.5 + 0.25 * Math.sin(time * 0.4), 0.5).phosphor(1.5, 1, 0.7, 0.3)
+const fig = () => oscillon(3, 2, () => time * 1.5, 0, 0.3, ...free, ...plain, 120, 1.5, 1, 1, () => 0.5 + 0.25 * Math.sin(time * 0.4), 0.5).phosphor(1.5, 1, 0.7, 0.3)
 
 fig().vidicon(o0, 0.9, 0).out(o0)
 fig().vidicon(o1, 0.3, 0.65, 0.006).out(o1)

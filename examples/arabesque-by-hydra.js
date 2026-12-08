@@ -3,7 +3,7 @@
 //   o2 .lightAlpha() over an osc scene · o3 .modulate(noise) upstream: warps move the figure and its cv together
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 120, 5, 0.95)
+const r = tonic(1 / 480, 5, 0.75, 0.23)
 
 arabesqueBy(src(o1), 360, r, 0.006).color(1, 0.75, 0.3).out(o0)
 arabesqueBy(noise(1, 0.05), 300, r, 0.004).spin(() => time * 0.1).color(0.4, 0.9, 1).persist(o1, 0.85).out(o1)

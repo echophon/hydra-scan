@@ -5,7 +5,7 @@
 //   o3 rgb all at once (how the data looks raw)
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 200, 6, 0.95)
+const r = tonic(1 / 2000, 6, 0.75, 0.23)   // slow: the raw phase channel (b) changes i× faster than the light
 const D = () => whitneyData(720, r, 0.45, 1, 0.005, 0.5, 2)
 
 D().r().out(o0)
