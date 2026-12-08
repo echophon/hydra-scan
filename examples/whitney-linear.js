@@ -4,7 +4,8 @@
 //   o0 a three-voice canon, each voice film-curved, then added: where voices overlap they clip to white
 //   o1 the same canon in linear light, one .phosphor() curve for the sum: overlaps mix their colours
 //   o2 linear light into .persist: trails decay from true light, as the oscillograph family does
-//   o3 linear arabesque through .afterglow('P7'): blue flash, long yellow-green tail
+//   o3 linear arabesque through .afterglow('P7'): lit points are a pale blue-green white (both layers excited at once);
+//      as they move on, the blue layer dies within a frame and only a faint yellow-green power-law tail stays behind
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 600, 6, 0.7, 0.23), lag = 0.0008

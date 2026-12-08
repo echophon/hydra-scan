@@ -9,12 +9,13 @@
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 600, 6, 0.75, 0.23)
-const D = () => whitneyData(720, r, 0.45, 1, 0.004, 0.5, 2)
+const D = () => whitneyData(480, r, 0.45, 1, 0.004, 0.5, 2)
 const light = () => D().r()
 
 D().g().colorize().mult(light()).out(o0)
-D().b().thresh(0.5, 0).color(1, 0.5, 0.2).add(D().b().thresh(0.5, 0).invert().color(0.2, 0.6, 1)).mult(light()).out(o1)
-osc(8, 0.08, 1.4).modulate(noise(2, 0.1), 0.3).rotate(() => time * 0.1).out(o3)
+// above / below 0.5 → orange / blue in one evaluation: blue + step·(orange − blue)
+D().b().thresh(0.5, 0).color(0.8, -0.1, -0.8).add(solid(0.2, 0.6, 1)).mult(light()).out(o1)
+osc(8, 0.06, 1.4).modulate(noise(2, 0.08), 0.3).rotate(() => time * 0.08).out(o3)
 timeHistory.record(o3, { frames: 48, scale: 0.5 })
 D().g().timeMap(40).mult(light()).out(o2)
 
