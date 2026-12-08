@@ -5,10 +5,10 @@
 //   o3 after .tube(): shape the light first, then lay it over a gradient
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 150, 6, 0.95)
+const r = tonic(1 / 600, 6, 0.75, 0.23)
 
 solid(0.05, 0.05, 0.1).layer(whitney(720, r, 0.45, 1, 0.003).color(1, 0.4, 0.3).lightAlpha())
-  .layer(whitneyRose(360, r, 1, 3, 0.45, 0.003).color(0.3, 0.8, 1).lightAlpha()).out(o0)
+  .layer(arabesque(360, r, 0.3, 3, 1, 1, 0.003).color(0.3, 0.8, 1).lightAlpha()).out(o0)
 
 osc(30, 0.05, 1.3).mask(whitney(720, r, 0.45, 1, 0.006, 1, 3)).out(o1)
 

@@ -1,6 +1,6 @@
 // whitneyData — the figure's light plus which points made it: r = light, g = index i/N (light-weighted
 //   mean of the points lighting the pixel), b = phase fract(ratio·i) (the residue class).
-//   whitneyData(…) · arabesqueData(…) · whitneyRoseData(…) · whitneyLissajousData(…): the base arguments.
+//   whitneyData(…) · arabesqueData(…): the base arguments.
 //   Whitney coloured by voice; the white source cannot, because downstream every point looks the same.
 //   o0 colour by index: g through .colorize() (5-level palette), × the light (r)
 //   o1 colour by residue: phase (b) below / above 0.5 → two colours, × light
@@ -8,7 +8,7 @@
 //   o3 the video (recorded for o2)
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 150, 6, 0.95)
+const r = tonic(1 / 600, 6, 0.75, 0.23)
 const D = () => whitneyData(720, r, 0.45, 1, 0.004, 0.5, 2)
 const light = () => D().r()
 

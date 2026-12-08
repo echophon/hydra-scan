@@ -7,9 +7,10 @@
 //   o2 a radial cv: rings run ahead of the centre, so the spokes curl · o3 an osc wave sweeping the phase
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 120, 6, 0.95)
+const r = tonic(1 / 480, 6, 0.75, 0.23)
 
-whitneyBy(noise(1.5, 0.05), 2000, r, 0.004, 0.48, 1, 0.002).color(0.6, 0.9, 1).out(o0)
+// 1000 points: the outermost move 1000× the base rate, so this figure gets a slower driver
+whitneyBy(noise(1.5, 0.02), 1000, tonic(1 / 1600, 6, 0.75, 0.23), 0.004, 0.48, 1, 0.002).color(0.6, 0.9, 1).out(o0)
 
 whitneyBy(gradient().g().posterize(3, 1), 360, r, 0.0018, 0.45, 1, 0.003).color(1, 0.7, 0.3).out(o1)
 

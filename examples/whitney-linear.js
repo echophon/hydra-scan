@@ -1,5 +1,5 @@
 // Whitney linear light — gain ≤ 0 returns the light itself instead of the film curve 1 − e^(−gain·light).
-//   Every Whitney source (whitney, arabesque, whitneyRose, whitneyLissajous, and their By/Data twins)
+//   Every Whitney source (whitney, arabesque, and their By/Data twins)
 //   takes it: gain 0 = light × 1, gain −2 = light × 2.
 //   o0 a three-voice canon, each voice film-curved, then added: where voices overlap they clip to white
 //   o1 the same canon in linear light, one .phosphor() curve for the sum: overlaps mix their colours
@@ -7,7 +7,7 @@
 //   o3 linear arabesque through .afterglow('P7'): blue flash, long yellow-green tail
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 150, 6, 0.95), lag = 0.0008
+const r = tonic(1 / 600, 6, 0.7, 0.23), lag = 0.0008
 const voice = (dt, gain) => whitney(360, () => r() - dt, 0.45, 1, 0.004, 0.5, gain)
 
 voice(0, 1.5).color(1, 0.3, 0.2).add(voice(lag, 1.5).color(0.2, 1, 0.4)).add(voice(2 * lag, 1.5).color(0.3, 0.4, 1)).out(o0)

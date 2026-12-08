@@ -6,7 +6,7 @@
 //   o3 a thresholded osc: two interleaved phases of the same figure
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 90, 5, 0.95)
+const r = tonic(1 / 360, 5, 0.75, 0.23)
 
 arabesqueBy(gradient().g(), 360, r, 0.004).color(1, 0.75, 0.3).out(o0)
 arabesqueBy(noise(1.5, 0.05), 360, r, 0.006).color(0.4, 0.9, 1).out(o1)

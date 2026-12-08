@@ -60,34 +60,25 @@
  *   arabesque(n, ratio, radius, span, mx, my, spot, glow, gain, expo, strobe, cx, cy)  src
  *       Arabesque (1975): points on a circle pushed right by i·ratio, wrapping in a field
  *       span·radius wide; ratio = 1/q gives q circles. mx/my = polarity switch.
- *   whitneyRose(n, ratio, td, rd, radius, spot, glow, gain, expo, strobe, cx, cy)  src
- *       TD/RD pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i); td = rd is a circle
- *       tangent to the centre, otherwise roses r = sin((rd/td)θ).
- *   whitneyLissajous(n, ratio, a, b, c, phase, radius, persp, spot, glow, gain, expo, strobe, cx, cy)  src
- *       Points along an invisible 3D Lissajous (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ),
- *       perspective persp (near side grows by 1/(1−persp)); phase tumbles the figure.
- *   Cost ∝ n·strobe for the last three, measured per copy at 1080p on an M2 Max as a share of a
- *   60 fps frame at n = 360: whitney < 1/8 (any n); arabesque ≈ 1/27 (each pixel solves for
- *   the few points that can reach its row; n ≤ 1024); whitneyRose ≈ 1/10 and whitneyLissajous
- *   ≈ 1/5.5 (every point, but pixels outside the figure skip the loop; n ≤ 720). Budget about
- *   a quarter of that on a base M1. A figure used twice costs twice: render it to an output
- *   once and src() it (the …Data channels especially).
+ *   Cost per copy at 1080p on an M2 Max as a share of a 60 fps frame, n = 360: whitney < 1/8
+ *   (any n); arabesque ≈ 1/27 (each pixel solves for the few points that can reach its row;
+ *   n ≤ 1024). Both ∝ strobe. Budget about a quarter of that on a base M1. A figure used twice
+ *   costs twice: render it to an output once and src() it (the …Data channels especially).
  *   whitneyBy(cv, n, ratio, depth, radius, td, spot, glow, gain, expo, strobe, cx, cy)  src
  *       whitney with a per-pixel ratio: ratio + depth·cv.r, where cv is any chain (noise,
  *       osc, shape, another output). Each region shows the figure at its own moment of the
  *       cycle: a canon laid out in space, at whitney's cost. cv.r = 0 is exactly whitney.
  *       (A chain passed as a float argument fails silently in Hydra 1.4, which is why this is a
  *       separate function.) Rotate it with .spin(), which keeps it round; move it with cx, cy.
- *   arabesqueBy(cv, n, ratio, depth, …) · whitneyRoseBy(cv, n, ratio, depth, …)
- *   whitneyLissajousBy(cv, n, ratio, depth, …)                     src
- *       The same per-pixel twin for each figure: the base function's arguments with cv first
+ *   arabesqueBy(cv, n, ratio, depth, …)                            src
+ *       The same per-pixel twin for arabesque: the base function's arguments with cv first
  *       and depth after ratio. cv.r = 0 reproduces the base function exactly.
  *   Linear light: gain ≤ 0 returns the light itself (× −gain; × 1 at gain 0) instead of the
  *       film curve. Sum voices first, then apply one display curve, or feed true light to the
  *       persistence physics, as the oscillograph family does:
  *         whitney(…, gain = 0).color(1, .3, .2).add(whitney(…, 0).color(.2, 1, .4)).phosphor(1.5)
  *       (A canon of film-curved voices clips where they overlap; linear voices add.)
- *   whitneyData(…) · arabesqueData(…) · whitneyRoseData(…) · whitneyLissajousData(…)  src
+ *   whitneyData(…) · arabesqueData(…)                              src
  *       The base function's arguments; returns r = light (film or linear, per gain),
  *       g = the light-weighted mean index i/N of the points lighting the pixel, b = their mean
  *       phase fract(ratio·i) (the residue class). Colour by voice downstream:
@@ -123,8 +114,9 @@
  *       first y pendulum's phase. Laposky's vocabulary: shape 0 sine · 1 tri · 2 saw · 3 square;
  *       modf/am/fm third oscillator; circ 1 = polar sweep; drive = tanh; expo = long exposure
  *       over a drifting phase; wheel = rotation of his R/B/G filter wheel (0 = white).
- *       With shape … wheel all 0 the path is stepped by rotators (cheapest); with damping a
- *       pixel stops once the shrinking figure is inside it.
+ *       With shape 0 and fm 0 the path is stepped by rotators (cheapest); other shapes and FM
+ *       cost about 2× per segment. Cost also grows with the figure's area. With damping a pixel
+ *       stops once the shrinking figure is inside it.
  *   .phosphor(k, r, g, b)                                         color
  *       1 − e^(−k·light·tint). Default P1 green (.25 1 .35); P11 blue .3 .5 1; P4 white 1 1 1.
  *   Cost ∝ n per pixel; segments are culled by bounding box. Per copy at 1080p on an M2 Max,
@@ -790,88 +782,6 @@
         }`, R) + TAIL,
   })
 
-  // Whitney's TD/RD differential pair: angle 2π·td·ratio·i, radius radius·sin(2π·rd·ratio·i).
-  // td = rd gives r = sin θ, "a simple circle tangent to the center" on the table's diagonal;
-  // other pairs trace roses r = sin((rd/td)·θ). Brute force over n (≤ 720) with a ring reject;
-  // pixels outside the figure's disc skip the loop.
-  defWhitney({
-    name: 'whitneyRose',
-    inputs: [
-      { type: 'float', name: 'n', default: 360 },
-      { type: 'float', name: 'ratio', default: 0.0 },
-      { type: 'float', name: 'td', default: 1.0 },
-      { type: 'float', name: 'rd', default: 3.0 },
-      { type: 'float', name: 'radius', default: 0.45 },
-      ...whitneyCommon,
-    ],
-    glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
-      float rho = length(p);
-      // |r| ≤ radius: pixels outside that disc (plus reach) skip the loop
-      float N = clamp(floor(n), 1.0, 720.0);
-      float Nl = rho > abs(radius) + reach ? 0.0 : N;
-      ` + whitneyStrobe(`
-        // Phases advance by a fixed angle per point, so step them with complex rotators (no sin/cos in the loop)
-        float ts = TAU * fract(td * s), rs = TAU * fract(rd * s);
-        vec2 wt = vec2(cos(ts), sin(ts)), wr = vec2(cos(rs), sin(rs));
-        vec2 zt = wt, zr = wr;
-        for (int k = 0; k < 1024; k++) {
-          if (float(k) >= Nl) break;
-          float i = float(k) + 1.0;
-          float r = radius * zr.y;
-          if (abs(rho - abs(r)) < reach) {
-            vec2 q = r * zt;` + WHITNEY_SPOT + `
-          }
-          zt = vec2(zt.x * wt.x - zt.y * wt.y, zt.x * wt.y + zt.y * wt.x);
-          zr = vec2(zr.x * wr.x - zr.y * wr.y, zr.x * wr.y + zr.y * wr.x);
-        }`, R) + TAIL,
-  })
-
-  // Matrix-style "clustering and dispersal" along an invisible 3D Lissajous: point i at curve
-  // parameter φ = 2π·ratio·i, P = (sin aφ, sin(bφ + π/4 + 2π·phase), sin cφ), perspective persp.
-  // phase sweeps the x:y phase (the figure tumbles). Integer a, b, c close the curve. Brute force over n (≤ 720)
-  // with an x-band reject; pixels outside the figure's bounding box skip the loop.
-  defWhitney({
-    name: 'whitneyLissajous',
-    inputs: [
-      { type: 'float', name: 'n', default: 360 },
-      { type: 'float', name: 'ratio', default: 0.0 },
-      { type: 'float', name: 'a', default: 3.0 },
-      { type: 'float', name: 'b', default: 2.0 },
-      { type: 'float', name: 'c', default: 1.0 },
-      { type: 'float', name: 'phase', default: 0.0 },
-      { type: 'float', name: 'radius', default: 0.33 },
-      { type: 'float', name: 'persp', default: 0.2 },
-      ...whitneyCommon,
-    ],
-    glsl: (HEAD, R, TAIL = WHITNEY_TAIL) => HEAD + `
-      // 1 + persp·sin ≥ 1 − |persp|, so |x|, |y| ≤ radius/(1 − |persp|): outside that box, skip the loop.
-      // 2·reach: points are only rejected in x, so glow from a turning point reaches past reach in y.
-      float bound = abs(persp) < 1.0 ? abs(radius) / (1.0 - abs(persp)) + 2.0 * reach : 1e9;
-      float N = clamp(floor(n), 1.0, 720.0);
-      float Nl = max(abs(p.x), abs(p.y)) > bound ? 0.0 : N;
-      ` + whitneyStrobe(`
-        float fa = TAU * a, fb = TAU * b, fc = TAU * c;
-        vec2 wa = vec2(cos(fa * s), sin(fa * s)), wb = vec2(cos(fb * s), sin(fb * s)), wc = vec2(cos(fc * s), sin(fc * s));
-        // point 1; y is offset by π/4 + 2π·phase so integer a:b pairs don't fold back on themselves
-        float yb = fb * s + 0.7853982 + TAU * phase;
-        vec2 za = wa, zb = vec2(cos(yb), sin(yb)), zc = wc;
-        for (int k = 0; k < 1024; k++) {
-          if (float(k) >= Nl) break;
-          float g = 1.0 / (1.0 + persp * zc.y);
-          float x = radius * g * za.y;
-          if (abs(p.x - x) < reach) {
-            vec2 d = p - vec2(x, radius * g * zb.y);
-            float r2 = d.x * d.x + d.y * d.y;
-            float wk = g * (exp(-r2 * k1) + glow * 0.25 * exp(-r2 * k2));    // nearer = brighter
-            float i = float(k) + 1.0;
-            acc += wk; accI += wk * i; accP += wk * fract(s * i);
-          }
-          za = vec2(za.x * wa.x - za.y * wa.y, za.x * wa.y + za.y * wa.x);
-          zb = vec2(zb.x * wb.x - zb.y * wb.y, zb.x * wb.y + zb.y * wb.x);
-          zc = vec2(zc.x * wc.x - zc.y * wc.y, zc.x * wc.y + zc.y * wc.x);
-        }`, R) + TAIL,
-  })
-
   // Tonic gravity (note 06 §5.1): a ratio that runs at `rate` cycles/s but slows near every
   // fraction p/q with q ≤ Q, so resonances hold long enough to read. pull 0 = linear,
   // 1 = momentary stop at each node. Never reverses. Use as whitney(360, tonic(1/90)).
@@ -967,23 +877,27 @@
   // ink: ΣK·ℓ → 1 everywhere along the line (a pen deposits per unit length).
   const ROT = (z, w) => `${z} = vec2(${z}.x * ${w}.x - ${z}.y * ${w}.y, ${z}.x * ${w}.y + ${z}.y * ${w}.x);`
   const ROTOR = (a) => `vec2(cos(${a}), sin(${a}))`
+  // shape 0 is a pure sine: skip the other three waveforms (a uniform branch, so it costs nothing).
   const WAVE = (x, out) => `
           float ${out};
           { float f = fract(${x});
-            float sn = sin(6.2831853 * f);
-            float tr = 1.0 - 4.0 * abs(fract(f + 0.25) - 0.5);
-            float sw = 2.0 * fract(f + 0.5) - 1.0;
-            float sq = f < 0.5 ? 1.0 : -1.0;
-            float sh = clamp(shape, 0.0, 3.0);
-            ${out} = sh < 1.0 ? mix(sn, tr, sh) : sh < 2.0 ? mix(tr, sw, sh - 1.0) : mix(sw, sq, sh - 2.0); }`
+            if (shape == 0.0) ${out} = sin(6.2831853 * f);
+            else {
+              float sn = sin(6.2831853 * f);
+              float tr = 1.0 - 4.0 * abs(fract(f + 0.25) - 0.5);
+              float sw = 2.0 * fract(f + 0.5) - 1.0;
+              float sq = f < 0.5 ? 1.0 : -1.0;
+              float sh = clamp(shape, 0.0, 3.0);
+              ${out} = sh < 1.0 ? mix(sn, tr, sh) : sh < 2.0 ? mix(tr, sw, sh - 1.0) : mix(sw, sq, sh - 2.0);
+            } }`
 
   // One beam source for Lissajous figures, harmonographs and Laposky's oscillons.
   //   x = env·½(wave(fx·u + phase/2π) + wave(fx2·u + px2/2π)),  y likewise with fy, py, fy2, py2
   //   (the ½ only when that axis has a second pendulum, fx2/fy2 ≠ 0), env = e^(−damp·u),
   //   u ∈ [0, turns·(1 + 3·expo)] periods, drawn as n segments, amplitude ½·size, rotated by rot.
-  // With shape, am, fm, circ, drive, expo and wheel all 0 the path is pure sines, stepped with
-  // complex rotators (no trig per segment): the uniform branch keeps oscillon(3, 2) as cheap as
-  // a plain Lissajous. With damping the envelope only shrinks, so a pixel stops as soon as the
+  // With shape 0 and fm 0 every term is a linear-phase sine (AM, the polar sweep, drive, expo and
+  // the wheel included), stepped with complex rotators: no trig per segment, so oscillon(3, 2) is
+  // as cheap as a plain Lissajous. Other shapes or FM build each sample from waveforms. With damping the envelope only shrinks, so a pixel stops as soon as the
   // figure is inside it, and light mode uses the closed-form mean segment length.
   // Laposky's vocabulary (general path): shape morphs the waves 0 sine → 1 triangle → 2 saw →
   // 3 square; a modulator at modf (cycles per period) gives AM depth `am` and FM `fm` (cycles);
@@ -1036,41 +950,65 @@
       bool needLs = dwell > 0.0 && !fade;
       float rho = length(p) - reach;
       vec3 eL = vec3(0.0), eI = vec3(0.0);
-      if (shape == 0.0 && am == 0.0 && fm == 0.0 && circ == 0.0 && drive == 0.0 && expo == 0.0 && wheel == 0.0) {
-        vec2 w1 = ${ROTOR('TAU * fx * du')}, w2 = ${ROTOR('TAU * fx2 * du')};
-        vec2 w3 = ${ROTOR('TAU * fy * du')}, w4 = ${ROTOR('TAU * fy2 * du')};
-        vec2 z1 = ${ROTOR('phase')}, z2 = ${ROTOR('px2')}, z3 = ${ROTOR('py')}, z4 = ${ROTOR('py2')};
+      float dn = drive > 1e-3 ? 1.0 / ((1.0 - exp(-2.0 * drive)) / (1.0 + exp(-2.0 * drive))) : 1.0;
+      float hubAng = atan(p.y + 0.8, p.x + 1.1) / TAU;   // wheel hub off-screen, bottom left
+      if (shape == 0.0 && fm == 0.0) {
+        // Every term is a sine with a linear phase, so step each one with a complex rotator: x (whose
+        // phase also drifts by 0.15·expo per period), its second pendulum, y, y's second pendulum and
+        // the AM modulator. The polar sweep's angle is x's own, so its direction is z1 itself.
+        vec2 w1 = ${ROTOR('TAU * (fx + 0.15 * expo) * du')}, w2 = ${ROTOR('TAU * fx2 * du')};
+        vec2 w3 = ${ROTOR('TAU * fy * du')}, w4 = ${ROTOR('TAU * fy2 * du')}, wm = ${ROTOR('TAU * modf * du')};
+        vec2 z1 = ${ROTOR('phase')}, z2 = ${ROTOR('px2')}, z3 = ${ROTOR('py')}, z4 = ${ROTOR('py2')}, zm = vec2(1.0, 0.0);
         float decay = exp(-damp * du), env = 1.0;
-        vec2 q0 = A * kxy * vec2(z1.y + hx * z2.y, z3.y + hy * z4.y);
-        for (int k = 0; k < 2048; k++) {
-          if (float(k) >= N) break;
-          ${ROT('z1', 'w1')} ${ROT('z2', 'w2')} ${ROT('z3', 'w3')} ${ROT('z4', 'w4')}
-          env *= decay;
-          if (fade && B * env < rho) break;              // the figure is now inside this pixel
-          vec2 q1 = env * A * kxy * vec2(z1.y + hx * z2.y, z3.y + hy * z4.y);` + BEAM_SEG('1.0') + `
+        vec2 q0 = vec2(0.0);
+        for (int k = 0; k <= 2048; k++) {
+          if (float(k) > N) break;
+          if (k > 0) {
+            ${ROT('z1', 'w1')} ${ROT('z2', 'w2')} ${ROT('z3', 'w3')} ${ROT('z4', 'w4')} ${ROT('zm', 'wm')}
+            env *= decay;
+            if (fade && B * env < rho) break;            // the figure is now inside this pixel
+          }
+          float wy = kxy.y * (z3.y + hy * z4.y), g = 1.0 + am * zm.y;
+          vec2 q1 = vec2(kxy.x * (z1.y + hx * z2.y), wy) * g;
+          if (circ != 0.0) q1 = mix(q1, (0.6 + 0.4 * wy * g) * z1, circ);
+          q1 *= env;
+          if (drive > 1e-3) {
+            vec2 e2 = exp(-2.0 * drive * abs(q1));
+            q1 = sign(q1) * (1.0 - e2) / (1.0 + e2) * dn;
+          }
+          q1 *= A;
+          if (k > 0) {
+            vec3 F = vec3(1.0);
+            if (wheel > 0.0) {
+              float sct = mod(floor(fract(hubAng - wheel - 0.02 * expo * du * float(k)) * 12.0), 3.0);
+              F = sct < 0.5 ? vec3(1.0, 0.15, 0.1) : sct < 1.5 ? vec3(0.15, 0.3, 1.0) : vec3(0.1, 1.0, 0.25);
+            }` + BEAM_SEG('F') + `
+          }
           q0 = q1;
         }
-      } else {
-        float dn = drive > 1e-3 ? 1.0 / ((1.0 - exp(-2.0 * drive)) / (1.0 + exp(-2.0 * drive))) : 1.0;
-        float hubAng = atan(p.y + 0.8, p.x + 1.1) / TAU;   // wheel hub off-screen, bottom left
+      } else {                                           // non-sine shapes or FM: per-sample waveforms
         vec2 q0 = vec2(0.0);
+        vec2 wm = ${ROTOR('TAU * modf * du')}, zm = vec2(1.0, 0.0);   // modulator: a linear-phase sine
+        float decay = exp(-damp * du), env = 1.0;
         for (int k = 0; k <= 2048; k++) {
           float fk = float(k);
           if (fk > N) break;
           float uu = du * fk;                            // time in periods
-          float env = exp(-damp * uu);
+          if (k > 0) { env *= decay; ${ROT('zm', 'wm')} }
           if (fade && k > 0 && B * env < rho) break;
           float ph = phase / TAU + 0.15 * expo * uu;     // phase drifts during the exposure (cycles)
-          float m = sin(TAU * modf * uu);
+          float m = zm.y;
           ` + WAVE('fx * uu + ph + fm * m', 'wx') + WAVE('fy * uu + py / TAU + fm * m', 'wy') + `
           if (hx > 0.0) {` + WAVE('fx2 * uu + px2 / TAU + fm * m', 'wx2') + `
             wx = 0.5 * (wx + wx2); }
           if (hy > 0.0) {` + WAVE('fy2 * uu + py2 / TAU + fm * m', 'wy2') + `
             wy = 0.5 * (wy + wy2); }
-          vec2 xy = vec2(wx, wy) * (1.0 + am * m);
-          float ang = TAU * (fx * uu + ph);
-          vec2 pol = (0.6 + 0.4 * wy * (1.0 + am * m)) * vec2(cos(ang), sin(ang));
-          vec2 q1 = mix(xy, pol, circ) * env;
+          vec2 q1 = vec2(wx, wy) * (1.0 + am * m);
+          if (circ != 0.0) {
+            float ang = TAU * (fx * uu + ph);
+            q1 = mix(q1, (0.6 + 0.4 * wy * (1.0 + am * m)) * vec2(cos(ang), sin(ang)), circ);
+          }
+          q1 *= env;
           if (drive > 1e-3) {
             vec2 e2 = exp(-2.0 * drive * abs(q1));
             q1 = sign(q1) * (1.0 - e2) / (1.0 + e2) * dn;
@@ -1741,5 +1679,5 @@
   const timeHistory = { record, stop, state }
   G.timeHistory = timeHistory
   G.hydraScanimate = { version: VERSION, timeHistory, levels: DEFAULT_LEVELS, tonic, kick, step, keep, phosphors: PHOSPHORS, frameDt }
-  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel pathStreak whitney arabesque whitneyRose whitneyLissajous (and …By, …Data twins) oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk .strip timeHistory .timeMap .chrono`)
+  console.log(`${NAME} ${VERSION} loaded: scanBeam ruttEtra band .colorize stargate timeTunnel pathStreak whitney arabesque (and …By, …Data twins) oscillon .phosphor .persist .hyperDecay .afterglow .halo .spin monitor .vidicon .tube .grain .lightAlpha .diffuse .logistic .logisticBy .circleMap .circleMapBy columnHist .unwrap .wrap .crosstalk .strip timeHistory .timeMap .chrono`)
 })()

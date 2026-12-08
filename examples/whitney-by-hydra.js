@@ -5,7 +5,7 @@
 //   o3 .modulate(noise) before it: upstream coordinate warps move the figure and its cv together
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
-const r = tonic(1 / 150, 6, 0.95)
+const r = tonic(1 / 600, 6, 0.75, 0.23)
 
 whitneyBy(noise(1, 0.05), 1200, r, 0.003, 0.47, 1, 0.0025).spin(() => time * 0.1).color(0.6, 0.9, 1).out(o0)
 

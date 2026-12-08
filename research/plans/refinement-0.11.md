@@ -8,7 +8,7 @@ One release, 0.11.0, with a **Breaking** section in its notes listing removals a
   - speed: at most 30/255 of change per 0.26 s;
   - jumps: at most about 8/255 between consecutive frames over most of the image.
 
-  Fast-but-smooth outputs are accepted as they are: `spin`, `time-tunnel`, `time-map`, `unwrap-modes`. Grain is exempt, held to σ ≤ 0.02 in examples. Stepped lattices may jump once per step, at 8 steps/s or fewer.
+  Fast-but-smooth outputs are accepted as they are: `spin`, `time-tunnel`, `time-map`, `unwrap-modes`. `time-tunnel` is also accepted on the per-frame jump measure (28/255; user, 2026-12-07). Grain is exempt, held to σ ≤ 0.02 in examples. Stepped lattices may jump once per step, at 8 steps/s or fewer.
 - **Redundant or doesn't compose:** call these out to the user before pruning.
 
 ## API changes
@@ -30,7 +30,9 @@ One release, 0.11.0, with a **Breaking** section in its notes listing removals a
 5. **`colorize` becomes single-pass:** one shader evaluates the source once. Custom level sets compile their own shader. The output must match the current layered version.
 6. **Whitney performance:**
    - `arabesque`: compute each pixel's candidate points with asin, instead of looping over all n;
-   - `whitneyRose` and `whitneyLissajous`: cap n and use cheaper defaults.
+   - `whitneyRose` and `whitneyLissajous`: cap n and use cheaper defaults. **Superseded (2026-12-07):**
+     the user chose to remove both, with their By and Data twins, in PR 2; arabesque's speed-up made them
+     the costly, overlapping members of the family.
 
    Measured cost per copy at 1080p, as a share of a frame: `whitney` under 1/8; `lissajous` and `whitneyRose` about 1/6; `arabesque`, `whitneyLissajous` and `oscillon` about 1/3.5; `harmonograph` about 1/2.
 
@@ -42,7 +44,7 @@ Kept after review, as not redundant: `lightAlpha` (Hydra's `luma()` darkens glow
   - `stargate`, `timeTunnel`, `pathStreak`, `strip`;
   - `oscillon`, `phosphor`, `halo`;
   - `timeMap`, `chrono`;
-  - `whitney`, `arabesque`, `whitneyRose`, `whitneyLissajous`.
+  - `whitney`, `arabesque`.
 
   `persist`, `hyperDecay` and `afterglow` share one `-modes` and one `-hydra` set.
 - **Deepest `-hydra` work:** `pathStreak`, `stargate`/`timeTunnel`, `chrono`/`timeMap`, `oscillon`, and slit-scan.

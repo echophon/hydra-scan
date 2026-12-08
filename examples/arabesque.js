@@ -6,7 +6,7 @@
 await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
-const r = tonic(1 / 90, 5, 0.95)
+const r = tonic(1 / 360, 5, 0.75, 0.23)
 arabesque(360, r).color(1, 0.75, 0.3).out(o0)
 
 // "X is changed progressively to negative": the figure squeezes to a vertical line and reopens mirrored
