@@ -9,8 +9,9 @@ const r = tonic(1 / 2000, 6, 0.75, 0.23)   // slow: the raw phase channel (b) ch
 const D = () => whitneyData(720, r, 0.45, 1, 0.005, 0.5, 2)
 
 D().r().out(o0)
-D().g().mult(D().r().thresh(0.1, 0.05)).out(o1)
-D().b().mult(D().r().thresh(0.1, 0.05)).out(o2)
+// o1, o2 mask by the light already in o0 instead of evaluating the figure again
+D().g().mult(src(o0).r().thresh(0.1, 0.05)).out(o1)
+D().b().mult(src(o0).r().thresh(0.1, 0.05)).out(o2)
 D().out(o3)
 
 render()
