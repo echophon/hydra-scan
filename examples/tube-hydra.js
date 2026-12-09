@@ -3,7 +3,7 @@
 //   o1 after kaleid + modulate: the curve as a look on a moving pattern (invert 1 = a soft negative)
 //   o2 inside .persist trails: each pass through the knee compresses highlights, so trails keep their shape
 //   o3 before thresh: gamma moves where the threshold falls on a smooth ramp
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 whitney(600, tonic(1 / 1500, 6, 0.75, 0.23), 0.47, 1, 0.0025, 1, 3).tube(0.6, 0.7, 1.2).color(0.6, 0.9, 1).out(o0)

@@ -1,7 +1,7 @@
 // ruttEtra — luminance lifts each scan line (the "Vasulka effect"); crossings add.
 //   ruttEtra(tex, lines, depth, width, intensity, bright)
 //   o0 source · o1 classic · o2 deep lift, sparse lines · o3 breathing depth → colorizer
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Source: soft terrain plus a bright blob, i.e. the "face" on the camera.
 // Swap for: s0.initCam(); src(s0).out(o0)

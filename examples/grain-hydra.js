@@ -3,7 +3,7 @@
 //   o1 grain as a modulation source: modulate by noise that is white in space and time (shimmer)
 //   o2 grain inside .persist: the noise averages out over the trail (a long exposure of grain)
 //   o3 grain + tube in a camera loop: the noise floor sets where the pattern breaks up
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 fps = 30
 
 shape(100, 0, 1.5).grain(0.15).thresh(0.5, 0).color(1, 0.6, 0.3).out(o0)

@@ -9,7 +9,7 @@
 //   o3 a diagonal strip (angle 0.375, px √2 = one pixel right and one up, so nothing is resampled: the record moves
 //      up-right from a slit through the centre) of a noise-bent voronoi, coloured by a hue that turns with time
 //      before the strip, so each moment keeps the colour it was written in
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 oscillon(5, 4, () => time * 0.15, 0, 0.8, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 256, 4).phosphor(2, 0.4, 1, 0.5)
   .scrollX(-0.5).strip(o0, 2).out(o0)

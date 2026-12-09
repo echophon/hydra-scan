@@ -8,7 +8,7 @@
 //      disc of o2 is laid at the centre, so o2's centre over time grows outward like tree rings. monitor() reads it
 //      bilinear, and .vidicon(o3, 0, 0) rounds stochastically: a sub-pixel move in plain 8-bit feedback stalls
 //      (most in the diagonals, so the rings grow as squares)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const A = [0.5, 0.5, 0, 1.1, 1]   // centre, radius 0 → 1.1 (past the corners), one turn
 const B = [0.5, 0.5, 0, 1.4, 1]   // the same with room for the lobes: beyond r1 the scroll would fract() back to the centre
 

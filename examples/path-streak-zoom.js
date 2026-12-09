@@ -2,7 +2,7 @@
 //   pathStreak(tex, K, zoom, rotate, panX, panY, fade, strobe, cx, cy)
 //   K taps (≤128) · zoom < 0 trails outward, > 0 inward · fade 0 = hard box … 1 = fade to black
 //   o0 title · o1 outward · o2 hard box swinging out ↔ in · o3 centre follows the mouse
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 await loadScript('https://cdn.jsdelivr.net/gh/geikha/hyper-hydra@2c62e3f244091a121c5aa6aa6237c2b723ed6a21/hydra-text.js')
 
 // pathStreak takes a texture, so the title is rendered into o0 and streaked from there

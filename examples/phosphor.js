@@ -4,7 +4,7 @@
 //   off instead of clipping. With unequal tints the strongest channel saturates first, so
 //   overexposed cores burn toward white while thin parts keep the phosphor's colour.
 //   o0 P1 green (the default) · o1 P11 blue · o2 amber on a harmonograph · o3 P4 white on summed Whitney voices
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 const plain = [0, 0, 0, 0, 0, 0, 0, 0]      // shape, modf, am, fm, circ, drive, expo, wheel: pure sines

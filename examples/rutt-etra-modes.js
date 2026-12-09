@@ -6,7 +6,7 @@
 //      rises as a hill
 //   o3 intensity ↔ bright: each line as bright as the luminance under it (intensity 1.4, bright 0: the disc blazes,
 //      the darker terrain fades) ↔ every line equally lit (intensity 0, bright 0.6: pure displacement)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 noise(2.5, 0.015).color(0.4, 0.4, 0.4).add(solid(0.42, 0.42, 0.42))
   .add(shape(40, 0.25, 0.25).scrollX(() => 0.3 * Math.sin(time * 0.15)), 0.5)

@@ -4,7 +4,7 @@
 //   o2 fan switching 1 ↔ 0 every 10 s (Hs 0.012): rays fill the frame top to bottom ↔ two flat walls of height Hs,
 //      black above and below (values between mix the two mappings and are not a useful look)
 //   o3 expo 0 ↔ 1: even light ↔ light falling off toward the near (outer) edges, so the glow gathers at the seam
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 noise(60, 0).scale(1, 120, 1).thresh(0.3, 0.15)                   // irregular rows → rays
   .mult(noise(30, 0).scale(1, 1, 0.2).thresh(0.4, 0.05))          // on/off segments → flight

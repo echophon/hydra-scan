@@ -10,7 +10,7 @@
 //      and leaves each column as it passes, so the bar is caught at a different moment in every column
 //   o3 width 1 ↔ 60 px, a photo-finish of the centre column (px 1, angle 0): the band at the right edge shows the
 //      subject live, width px wide, and its trailing edge leaves the record behind it
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 const subject = () => shape(4, 0.7, 0.01).scale(1, 0.05, 1).rotate(() => time * 0.4).color(1, 0.8, 0.3)
   .add(shape(30, 0.12, 0.02).scroll(() => 0.25 * Math.cos(time * 0.3), () => 0.2 * Math.sin(time * 0.5)).color(0.3, 0.7, 1))

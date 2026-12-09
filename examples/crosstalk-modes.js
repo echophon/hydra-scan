@@ -3,7 +3,7 @@
 //   o1 br 0 ↔ 0.8: blue gains a share of red, so red → magenta, yellow → white
 //   o2 gb 0 ↔ −0.8: negative, green loses a share of blue, so cyan → blue and the grey ramp → magenta
 //   o3 all six equal, c −0.3 ↔ 0.3: c > 0 washes every colour toward grey (and brightens it), c < 0 strips it to primaries
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const bars = () => osc(2 * Math.PI, 0, 2.094).contrast(4)
   .layer(gradient(0).r().color(0.6, 0.6, 0.6, 0).add(solid(0, 0, 0, 1)).mask(gradient(0).g().thresh(0.5, 0)))   // grey ramp, alpha 1 (mult would ramp the alpha too)
 const swing = (a, b, f = 0.3) => () => a + (b - a) * (0.5 - 0.5 * Math.cos(time * f))

@@ -3,7 +3,7 @@
 //   o1 g: index i/N — the figure's points ramp from dark (first, at the centre) to white (last, outside)
 //   o2 b: phase fract(ratio·i) — near ratio = p/q only q values occur, so the q arms come out as q greys
 //   o3 rgb all at once (how the data looks raw)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 2000, 6, 0.75, 0.23)   // slow: the raw phase channel (b) changes i× faster than the light
 const D = () => whitneyData(720, r, 0.45, 1, 0.005, 0.5, 2)

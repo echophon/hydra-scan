@@ -7,7 +7,7 @@
 //      colour it was given (the osc drifts, so old and new parts of a trail differ)
 //   o3 Laposky's filter wheel (oscillon wheel > 0) into .afterglow('P39', 1, 0): tint 0 keeps the wheel's
 //      red / blue / green sectors and takes only P39's decay, so each colour leaves its own trail
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 const sweep = (w) => gradient().r().scrollX(() => -time / 12).thresh(1 - w, 0.002).wrap(0.5, 0.5, 0, 0.5)

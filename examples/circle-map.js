@@ -6,7 +6,7 @@
 //   value (1/2, 1/3, 2/5…); between tongues it varies smoothly. This draws contours of ρ over the plane:
 //   Ω 0.15 → 0.85 across (the ρ = 0 and 1 tongues at the edges are left out), K 0 (bottom) → 1.1 (top).
 //   o0 the state (red θ, blue ρ) · o1 ρ as contour bands (shown): each tongue is a flat wedge
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()
 const s = hydraScanimate.step(8, 3)            // 8 steps a second, every frame for the first 3 s
 // one output holds both: red = θ, blue = ρ (the wrapped step θ' − θ, averaged over steps by .persist,

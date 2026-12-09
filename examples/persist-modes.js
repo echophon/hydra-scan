@@ -7,7 +7,7 @@
 //      0.6 screen heights a second (wrapping at the top); P1 a short green tail, P39 a long one, P31 next to none (its power-law skirt is very faint), P4 a short white tail
 //   o3 .afterglow('P7') on an orange dot, tint 1 (left half) vs tint 0 (right half): tint 1 recolours it to the
 //      P7 cascade (a pale flash that fades yellow-green), tint 0 keeps the dot's orange and uses only the decay
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Five dots on concentric orbits, the outer ones faster (≤ 0.25 turn/s)
 const dots = () => whitney(5, () => time * 0.05, 0.4, 1, 0.008, 0, 3)

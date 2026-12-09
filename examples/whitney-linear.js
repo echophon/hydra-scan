@@ -6,7 +6,7 @@
 //   o2 linear light into .persist: trails decay from true light, as the oscillograph family does
 //   o3 linear arabesque through .afterglow('P7'): lit points are a pale blue-green white (both layers excited at once);
 //      as they move on, the blue layer dies within a frame and only a faint yellow-green power-law tail stays behind
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 600, 6, 0.7, 0.23), lag = 0.0008
 const voice = (dt, gain) => whitney(360, () => r() - dt, 0.45, 1, 0.004, 0.5, gain)

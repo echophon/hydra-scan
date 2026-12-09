@@ -6,7 +6,7 @@
 //   o1 colour by residue: phase (b) below / above 0.5 → two colours, × light
 //   o2 each point shows the video in o3 as it was i/N·40 frames ago: g as a .timeMap(), × light
 //   o3 the video (recorded for o2)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 600, 6, 0.75, 0.23)
 const D = () => whitneyData(480, r, 0.45, 1, 0.004, 0.5, 2)

@@ -4,7 +4,7 @@
 //   o2 every 1 → 5 frames between 10 exposures: the copies spread from a smear into separate balls
 //   o3 mode, 5 s each: 0 plate (copies on a clean grid) · 1 mean (copies faint, grid kept) · 2 lighten (copies at
 //      their own brightness, each older one dimmer by decay 0.85)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // scrollX > 0 moves left, scrollY > 0 moves up: the ball swings like a pendulum, lowest at the centre
 shape(4, 0.9, 0.01).repeat(8, 5).invert().color(0.12, 0.12, 0.15)

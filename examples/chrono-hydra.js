@@ -6,7 +6,7 @@
 //      toward the rim; lighten mode, tinted afterwards with .color()
 //   o2 moving plate (each exposure shifted 0.03 up), plate mode, through .tube(0.6): gamma lifts the faint old copies
 //   o3 lighten plate .diff(src(o0)): the live frame cancels the newest exposure, so only the past ones remain (a motion trace)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis
 const plain = [0, 0, 0, 0, 0, 0, 0, 0]      // shape, modf, am, fm, circ, drive, expo, wheel: pure sines

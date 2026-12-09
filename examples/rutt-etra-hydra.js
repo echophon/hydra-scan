@@ -5,7 +5,7 @@
 //      (spun before, in o0, the terrain would turn under level lines)
 //   o3 ruttEtra → .phosphor(1.2, P1 green): the summed line light through a phosphor's curve 1 − e^(−k·light), so
 //      where lines cross and add they saturate to bright green instead of clipping to white
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 osc(30, 0.005, 0).scroll(0.5, 0.5).kaleid(5).modulate(noise(1.5, 0.012), 0.15)
   .out(o0)

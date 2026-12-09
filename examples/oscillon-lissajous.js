@@ -4,7 +4,7 @@
 //   oscillon(a, b, phase, rot, size) is x = sin(a·t + phase), y = sin(b·t). Brightness per unit length
 //   ∝ time the beam spends there, so turning points glow. Output is linear light: chain .phosphor(k, r, g, b) to display it.
 //   o0 3:2 drifting · o1 5:4 on P11 blue · o2 1:1 near unison (ellipse ↔ line) · o3 dwell 0 vs light
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Argument groups, spread into the calls so each one shows only what it changes:
 const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis

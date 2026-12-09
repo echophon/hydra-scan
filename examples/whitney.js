@@ -5,7 +5,7 @@
 //   hydraScanimate.tonic(rate, Q, pull, offset) gives a ratio that slows down at every p/q (q ≤ Q);
 //   offset 0.23 starts just below 1/4, so the figure opens with four arms drawing together.
 //   o0 tonic drift · o1 canon (three delayed colour copies) · o2 open shutter · o3 td = 2, n = 2000
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 // One full cycle every 120 s, easing into each resonance so it holds long enough to read

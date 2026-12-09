@@ -9,7 +9,7 @@
 //   o3 src(o1).spin(−time·0.08): o1's picture turned back by the angle its map was turned forward, so here the delay
 //      stripes hold still and the time-mapped picture turns instead (a spin before .timeMap only ever turns the map);
 //      src() wraps, so copies of the frame show in the corners
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis

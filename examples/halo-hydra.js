@@ -5,7 +5,7 @@
 //   o2 halo inside a zoom loop (monitor → .spin(0.01, 1.01) → × 0.85 → .vidicon): halo-lit echoes drift outward
 //      and the loop averages away the tap jitter
 //   o3 the halo of o0 laid on a different chain, a dim osc: ring and moat without the trace that made them
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 oscillon(5, 4, () => time * 0.15, 0, 0.8).phosphor(1.5, 0.3, 0.5, 1).out(o0)
 

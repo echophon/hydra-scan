@@ -4,7 +4,7 @@
 //   o2 the curve itself: linear light rising 0 → 4 left to right through the amber tint (1, .55, .15):
 //      red saturates first, then green (blue never catches up): dark brown → orange → yellow
 //   o3 k 0.5 → 5 with a red tint (1, .3, .1) on a harmonograph: the dense centre burns through orange to yellow-white first
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 const plain = [0, 0, 0, 0, 0, 0, 0, 0]      // shape, modf, am, fm, circ, drive, expo, wheel: pure sines
 const sweep = (lo, hi, w) => () => lo + (hi - lo) * (0.5 - 0.5 * Math.cos(time * w))

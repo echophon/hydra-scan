@@ -3,7 +3,7 @@
 //   o0 the target · o1 cx swinging 0.35 ↔ 0.65: off-centre, the circles unwrap to waves
 //   o2 turns swinging 0.5 ↔ 3: the width holds half a turn (6 spokes) … three turns (36)
 //   o3 r0 = 0.5, r1 = 0: reversed, the centre at the bottom (the target as seen from its rim)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const target = () => osc(24 * Math.PI, 0, 0).thresh(0.85, 0.05).color(1, 0.5, 0.2).wrap()              // 12 spokes
   .add(osc(18 * Math.PI, 0, 0).thresh(0.85, 0.05).rotate(Math.PI / 2).color(0.2, 0.5, 1).wrap())       // rings
   .add(shape(100, 0.05, 0.01).scale(1, () => height / width, 1)                                         // a dot on r = 0.3

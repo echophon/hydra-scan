@@ -3,7 +3,7 @@
 //   K sweeps slowly 0.1 → 1 → 0.1 (30 s each way): at small K the curve is the diagonal ρ = Ω; as K grows,
 //   flat steps (mode locking, ρ = p/q) widen at every rational Ω, until at K = 1 they fill the line.
 //   o0 the state (red θ, blue ρ) · o1 ρ per pixel · o3 the curve (shown)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()
 const s = hydraScanimate.step(8, 3)            // 8 steps a second, every frame for the first 3 s
 const K = () => 0.55 - 0.45 * Math.cos(time * Math.PI / 30)

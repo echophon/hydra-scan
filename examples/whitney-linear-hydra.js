@@ -3,7 +3,7 @@
 //   o1 linear light .mult() by an osc: the osc colours the light before one display curve
 //   o2 linear light .diff() a delayed voice (gain 0 both): only what moved between them shows
 //   o3 linear arabesque .modulate()d by noise, then .phosphor(): a shimmering bloom
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 600, 6, 0.75, 0.23)
 

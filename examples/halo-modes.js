@@ -4,7 +4,7 @@
 //   o1 amount 0 → 3: the ring's share of light, from none to brighter than a thin dot
 //   o2 taps 4 (first 5 s, a coarse speckled ring) ↔ 32 (next 5 s, a smooth ring), no persist: the raw jitter
 //   o3 the bare light all three read: sparse Whitney dots, no halo
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const sweep = (lo, hi, w) => () => lo + (hi - lo) * (0.5 - 0.5 * Math.cos(time * w))
 

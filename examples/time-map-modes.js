@@ -4,7 +4,7 @@
 //      further behind, so the bar tilts and bends and the triangles on the right lag in their turn
 //   o2 the ramp posterized into 4 steps: four bands, each a fixed delay (0, 15, 30, 45 frames), with seams between
 //   o3 solid(v), v sweeping 0 → 1: one delay for the whole frame, a plain delay line (interpolated between frames)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 shape(3, 0.3, 0.01).spin(() => time * 0.35).repeat(3, 2).color(0.3, 0.5, 0.9)
   .add(shape(4, 1, 0.01).scale(1, 1, 0.06).scrollY(() => 0.4 * Math.sin(time * 0.6)).color(1, 0.7, 0.3))

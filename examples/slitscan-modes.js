@@ -7,7 +7,7 @@
 //   o2 radial time: rings of equal delay, the centre 1.8 s in the past and the corners now, so straight stripes curve
 //   o3 motion-keyed time: where o0 is changing (|now − 6 frames ago|) the map is 0 and the source is live;
 //      everywhere else it is 1.5 s old, so the disc leaves a ghost of where it was
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 osc(60, 0, 1.2).mask(shape(100, 0.8, 0.02).scale(1, () => height / width, 1).scrollX(() => 0.2 * Math.sin(time * 0.3)))
   .add(shape(4, 0.9, 0.004).scale(1, 1, 0.06).rotate(() => time * 0.3))

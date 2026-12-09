@@ -6,7 +6,7 @@
 //   Plain feedback merges decay, blur and gain into one .color(); here they are separate knobs.
 //   o0 lag only: a sharp trail · o1 leak: the trail spreads as it fades (smoke)
 //   o2 a monitor loop whose memory diffuses: blobs instead of fine rings · o3 a Whitney figure with a diffusing afterimage
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Argument groups, spread into the calls so each one shows only what it changes:
 const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis

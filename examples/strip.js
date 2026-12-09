@@ -3,7 +3,7 @@
 //   prev moves px pixels per frame along angle (turns: 0 left, .25 up), then the source's band at
 //   pos (1 = the edge the shift uncovers) is written, width px wide (0 = px). No frame history needed.
 //   o0 source · o1 photo-finish (column, scrolls left) · o2 row strip (scrolls up) · o3 sweeping scanner
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Source: a bouncing ball and a spinning colour bar
 shape(40, 0.12, 0.01)

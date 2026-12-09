@@ -5,7 +5,7 @@
 //   the band are periodic windows (period 3 near r = 3.83).
 //   o0 holds the lattice: every pixel runs its own map, rows seeded with different x. It is not shown,
 //   because a chaotic lattice is per-pixel noise; render(o0) to look at it.
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()
 const s = hydraScanimate.step(8, 3)
 const seed = () => gradient(0).g().color(0.8, 0.8, 0.8).add(solid(0.1, 0.1, 0.1))
