@@ -3,7 +3,7 @@
 //   o1 r = 3.5: period 4 → domains bounded by thin walls
 //   o2 r = 3.6: just past the onset of chaos → slowly churning eddies
 //   o3 coupling D sweeping 0.02 → 0.24 at r = 3.58: weak coupling breaks into small cells, strong merges them
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()                // seed: 1 for the first 0.1 s
 const s = hydraScanimate.step(8, 3)             // clock: 8 steps a second (every frame for the first 3 s)
 const seed = () => noise(1.5, 0).color(0.4, 0.4, 0.4).add(solid(0.5, 0.5, 0.5))   // smooth, 0.1 … 0.9

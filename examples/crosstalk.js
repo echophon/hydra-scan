@@ -7,7 +7,7 @@
 //   o2 the same loop with only positive coupling (rg = gb = br = 0.1): light is added each pass and every colour
 //      runs to white, leaving a coloured fringe
 //   o3 a red dot leaving a fading trail (no space, just the matrix each frame): the hue turns as it fades, a rainbow
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 fps = 30   // one pass per video frame
 const flash = () => shape(100, 0.1, 0.05).scroll(() => 0.2 * Math.sin(time * 0.3), () => 0.12 * Math.cos(time * 0.4)).color(0.25, 0, 0)
 const loop = (o) => monitor(o, 0.003, 8).spin(0.698, 0.98).color(1.2, 1.2, 1.2).tube(1, 0.7, 1.2)

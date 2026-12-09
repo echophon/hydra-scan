@@ -5,7 +5,7 @@
 //   o2 scanBeam → .scroll(0.5, 0.5).kaleid(6): coord functions after a src move the finished raster, so the
 //      lines themselves fold into a six-fold rosette (kaleid folds around the corner; the scroll recentres it)
 //   o3 scanBeam → .afterglow(o3, 'P7'): lines waving through the bend leave the radar phosphor's yellow-green tails
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 osc(40, 0.02, 0).scroll(0.5, 0.5).kaleid(4).modulate(noise(1.5, 0.03), 0.08).rotate(() => time * 0.05)
   .mult(shape(100, 0.65, 0.15))

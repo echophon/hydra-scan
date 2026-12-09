@@ -5,7 +5,7 @@
 //   o1 band soft 0.005 ↔ 0.25 (th 0.5): a hard contour edge ↔ a soft ramp from navy to orange
 //   o2 .colorize() thresholds squeezed toward 0.5 ↔ spread out (× 0.25 ↔ 1.2): two wide levels ↔ all five
 //   o3 .colorize() bg: the colour below the first level (th 0.35) fades navy ↔ dark red; the levels stay put
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 const field = () => noise(1.5, 0.03).color(0.45, 0.45, 0.45).add(solid(0.45, 0.45, 0.45))
   .add(shape(100, 0.1, 0.4).scrollX(() => 0.3 * Math.sin(time * 0.12)), 0.5)

@@ -1,6 +1,6 @@
 // tube modes — transfer curves plotted (input level across, output level up), one argument at a time.
 //   o0 gamma 0.4 → 1.6 · o1 contrast 0.5 → 2.5 · o2 knee 0.3 → 1 (the soft ceiling) · o3 invert 0 → 1
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // the curve: bright where |tube(x) − level| < 0.012, level rising upward
 const curve = (...P) => gradient(0).r().tube(...P).diff(gradient(0).g().invert()).thresh(0.012, 0).invert()

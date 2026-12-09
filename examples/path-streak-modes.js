@@ -4,7 +4,7 @@
 //   o2 rotate −0.12 ↔ 0.12 turns: arcs about the centre, longer at the rim, flipping direction through 0
 //   o3 pan, a 0.2-long move whose direction turns slowly, with strobe 6: six discrete exposures along the camera
 //      path (Marey's moving plate), the oldest faintest
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 shape(4, 0.6, 0.004).sub(shape(4, 0.56, 0.004)).color(0.4, 0.8, 1)
   .add(shape(100, 0.18, 0.01).repeat(4, 3).color(1, 0.7, 0.3))

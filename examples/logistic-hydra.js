@@ -3,7 +3,7 @@
 //   o1 the lattice that o0 colours (r = 3.56)
 //   o2 r from a moving shape (logisticBy): the edge of chaos follows the shape around
 //   o3 the lattice (o1) as a key: an osc .mask()ed by its thresholded domains, so the domains become windows
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const k = hydraScanimate.kick()                // seed: 1 for the first 0.1 s
 const s = hydraScanimate.step(8, 3)             // clock: 8 steps a second (every frame for the first 3 s)
 const seed = () => noise(1.5, 0).color(0.4, 0.4, 0.4).add(solid(0.5, 0.5, 0.5))   // smooth, 0.1 … 0.9

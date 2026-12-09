@@ -3,7 +3,7 @@
 //   zoom < 0 trails outward · rotate in turns over the exposure · pan in screen fractions ·
 //   fade 0 hard box … 1 fade to black · strobe ≥ 1 = that many discrete exposures (Marey)
 //   o0 title · o1 rotation arcs · o2 zoom + rotate vortex, centre on the mouse · o3 pan, strobed
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 await loadScript('https://cdn.jsdelivr.net/gh/geikha/hyper-hydra@2c62e3f244091a121c5aa6aa6237c2b723ed6a21/hydra-text.js')
 
 text('SPIN', { font: 'sans-serif', fontStyle: 'bold', fontSize: '60%' }).out(o0)

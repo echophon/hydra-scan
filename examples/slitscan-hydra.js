@@ -8,7 +8,7 @@
 //      so each sweep is stretched across time and slanted
 //   o3 a circular time-lapse: 5 times a second the record is pushed height/300 px outward (.unwrap → .scrollY → .wrap on
 //      monitor(o3)) and a small disc of the subject is laid at the centre, so its edge grows outward as rings
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 const subject = () => shape(4, 0.7, 0.01).scale(1, 0.05, 1).rotate(() => time * 0.35).color(1, 0.85, 0.4)
   .add(shape(30, 0.12, 0.02).scroll(() => 0.25 * Math.cos(time * 0.3), () => 0.2 * Math.sin(time * 0.45)).color(0.3, 0.7, 1))

@@ -5,7 +5,7 @@
 //   o2 oscillon (beam σ 6 px, gain 0.35) → .colorize(): the Lissajous beam's light is linear, densest where it
 //      slows at the turning points and where lines cross, so those take the top levels and the line's flanks the low ones
 //   o3 band() as a luma key: o0's bright echoes cut out in orange (layer uses band's alpha) over a blue voronoi
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 shape(3, 0.25, 0.01).spin(() => time * 0.15).color(0.9, 0.9, 0.9)
   .add(monitor(o0, 0, 1).spin(0.03, 1.05).color(0.88, 0.88, 0.88))

@@ -4,7 +4,7 @@
 //   o1 the heat equation: a turning triangle held hot, its warmth spreading into a soft halo
 //   o2 anti-diffusion (D = −0.1) bounded by .tube: noise sharpens into a fine maze
 //   o3 diffusion in a camera loop (instead of .vidicon): smooth spirals
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 fps = 30
 const k = hydraScanimate.kick()
 

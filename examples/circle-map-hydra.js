@@ -4,7 +4,7 @@
 //   o1 circleMapBy with Ω from an osc: bands of different offset drifting across a gradient
 //   o2 on a Whitney figure's glow: bright cores wrap around to dark (a contour look)
 //   o3 after .kaleid(): the wraps become rings, K breathing
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 osc(4, 0.05, 1.2).modulate(noise(2, 0.1), 0.2).circleMap(1.2, () => time * 0.03).out(o0)

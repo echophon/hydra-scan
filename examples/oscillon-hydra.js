@@ -8,7 +8,7 @@
 //   o2 a chart recorder: .scrollX(−0.5).strip(o2, 2) writes the column through the figure's centre each frame (new
 //      on the right, 2 px a frame); as the phase drifts, the heights where the 3:2 beam crosses that line draw curves
 //   o3 o0 re-used through src(): .halo(o0) adds the faceplate ring, .afterglow(o3, 'P39', 1, 0) the trail, keeping amber
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 oscillon(3, 2, () => time * 0.15, 0, 0.9).scale(1, 2, 1).wrap(0.5, 0.5, 0.05, 0.48).phosphor(2.5, 1, 0.55, 0.15).out(o0)
 

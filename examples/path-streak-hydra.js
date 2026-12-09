@@ -8,7 +8,7 @@
 //      rotate 0.01) at gain 0.92 and adds the figure at 0.4, so trails stream out of the figure like a warp field
 //   o3 strobed (7 exposures along a zoom + turn) → .scroll(0.5, 0.5).kaleid(6): coord functions after the src fold
 //      the finished exposure into a six-fold rosette (the scroll recentres kaleid, which folds around the corner)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 oscillon(3, 2, () => time * 0.1, 0, 0.55).phosphor(1.5, 1, 0.75, 0.4).out(o0)
 

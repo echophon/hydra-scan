@@ -11,7 +11,7 @@
 //   o3 exposure on 1:2: expo 0 → 1 → 0 (the drifting phase fans one curve into a translucent sheet) ·
 //      wheel on for 12 s (Laposky's R/B/G filter wheel turning: colour sectors sweep the figure; white again after) ·
 //      beam 1.2 → 3.5 → 1.2 px (the line softens and widens)
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // seg(i, lo, hi): lo → hi → lo during segment i of 3 (12 s each, eased), lo the rest of the cycle
 const T = 12

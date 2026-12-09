@@ -3,7 +3,7 @@
 //   o2 a feedback spiral: spin each pass (aspect-correct, so it stays a true log spiral); .vidicon(o2, 0, 0) only adds
 //      the stochastic rounding, so the trail fades all the way to black
 //   o3 a lissajous beam spun and zoomed, into .phosphor
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 osc(10, 0.05, 1.3).kaleid(6).spin(() => time * 0.2).out(o0)
 

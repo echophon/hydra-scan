@@ -3,7 +3,7 @@
 //   o1 twist −0.04 ↔ 0.04: a straight tunnel ↔ a log spiral, its hand reversing as twist passes 0
 //   o2 smear 0 ↔ 0.12: sharp segments ↔ streaks along the tunnel
 //   o3 far 0.8 ↔ 4: where the tunnel ends; the black hole at the centre (radius R/far) shrinks as far grows
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 noise(120, 0).scale(1, 240, 1).thresh(0.3, 0.15).color(0.35, 0.55, 1.6)          // blue rows
   .add(noise(50, 0).scale(1, 120, 1).scrollY(0.4).thresh(0.45, 0.08).color(1, 0.4, 1.4))  // violet rows

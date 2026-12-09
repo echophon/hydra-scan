@@ -5,7 +5,7 @@
 //   Plain feedback freezes where one frame's loss is under half a step (0.98 → a 25/255 haze).
 //   dither 1 adds ±½ step of noise before the store, so the average keeps falling to 0.
 //   o0 plain feedback (grey haze) · o1 .persist, same k · o2 P39 green · o3 P7 radar cascade
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Argument groups, spread into the calls so each one shows only what it changes:
 const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis

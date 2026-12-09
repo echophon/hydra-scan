@@ -8,7 +8,7 @@
 //      an open shutter on top of the slit-scan, with the sharp tunnel added back at 0.5
 //   o3 o1 → .unwrap(): the inverse of the tunnel's polar mapping, so the art reappears turned 90° — rings become
 //      rows, the flight becomes rows sliding down, and the snaking becomes a wave across them
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 osc(40, 0.01, 1.3).rotate(Math.PI / 2)                                       // rainbow rows → rings
   .mult(noise(60, 0).scale(1, 120, 1).thresh(0.2, 0.15))                    // sparse, irregular rows

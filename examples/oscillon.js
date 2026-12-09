@@ -5,7 +5,7 @@
 //   circ 1 = polar sweep · drive = tanh distortion · expo = long exposure over a drifting phase ·
 //   wheel = filter-wheel rotation (0 = off). Square waves jump: the jumps are faint, the plateaus hot.
 //   o0 wave morph · o1 polar AM rosette · o2 long-exposure sheet + wheel · o3 FM + drive
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Argument groups, spread into the calls so each one shows only what it changes:
 const free = [0, 1, 0, 0, 0, 0, 0]          // damp, turns, fx2, fy2, px2, py2, py: one undamped period, one pendulum per axis

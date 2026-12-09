@@ -5,7 +5,7 @@
 //   o2 .repeat(2, 2): four copies in lockstep (a coordinate stage; equal counts keep the figure round, unequal squash it)
 //   o3 .colorize(): the Scanimate colorizer bands the film-curved light, so each dot gets a hot core in one colour
 //      and a glow ring in another
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 1200, 6, 0.75, 0.23)
 

@@ -3,7 +3,7 @@
 //   o1 spot and glow: σ 0.002 → 0.008 with the glow (3σ halo) rising 0 → 1 alongside
 //   o2 gain 0.4 → 4: the film curve 1 − e^(−gain·light) from faint grey dots to burnt-out white cores
 //   o3 open shutter: expo 0.002 of ratio with strobe stepping 1 → 2 → 4 (6 s each): a dot becomes a dashed streak
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 const r = tonic(1 / 1500, 6, 0.75, 0.23)      // slow: o0 reaches 720 points, and a point's speed grows with its index

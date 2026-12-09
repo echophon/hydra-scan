@@ -7,7 +7,7 @@
 //      the points on that row draw their paths as slanted lines, wrapping at the field's edges (ratio slower here: 1/2000)
 //   o3 a colour loop with .crosstalk(c, −c, −c, c, c, −c): every pass turns the hue a little, so the sideways trails
 //      behind the red points turn magenta, then blue, as they fade
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 const r = tonic(1 / 480, 5, 0.75, 0.23)
 

@@ -5,7 +5,7 @@
 //   o2 phosphor as a film curve on a Hydra source: voronoi cells × 3 through amber, the bright cores burn yellow-white
 //   o3 two arabesque voices summed in linear light, the second mirrored top to bottom (.scale(1, 1, -1)), then one
 //      curve: where the copies cross their light adds, so crossings burn white instead of clipping to one colour
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 
 oscillon(3, 2, () => time * 0.2, 0, 0.7).modulate(noise(1.5, 0.05), 0.03).phosphor(1.3).out(o0)

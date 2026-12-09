@@ -4,7 +4,7 @@
 //   o2 amp −0.1 ↔ 0.1 (kx 2): every line bends into two sine periods across the raster, flipping as amp passes 0;
 //      where the bend crowds lines together their light adds, where it spreads them the picture thins
 //   o3 beam 0.7 ↔ 5 px (gain 1/beam keeps the total light): separate thin lines ↔ one soft continuous picture
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 shape(4, 0.3, 0.01).repeat(3, 2)
   .add(shape(40, 0.22, 0.02).scrollX(() => 0.3 * Math.sin(time * 0.15)))

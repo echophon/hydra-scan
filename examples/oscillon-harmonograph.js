@@ -5,7 +5,7 @@
 //   x = e^(−damp·u)(sin(2π·fx·u + phase) + sin(2π·fx2·u + px2))/2, y likewise with fy, py, fy2, py2; u = 0 … turns.
 //   dwell 0 = pen on paper (default), 1 = light pendulum (open shutter: the slow centre burns in).
 //   o0 ink, px2 drifting · o1 light, near-unison detune · o2 2:3 rotary · o3 same as o0, as light
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 // Argument groups, spread into the calls so each one shows only what it changes:
 const plain = [0, 0, 0, 0, 0, 0, 0, 0]      // shape, modf, am, fm, circ, drive, expo, wheel: pure sines

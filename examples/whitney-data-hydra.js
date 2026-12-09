@@ -4,7 +4,7 @@
 //   o2 arabesqueData, mirrored (mx −1): .thresh() of the index picks the first 30% of the points (i/N < 0.3), lit in gold; where many
 //      points overlap their mean index tends to 0.5, so a middle slice would pick dense areas instead
 //   o3 whitneyData with .lightAlpha(): the index-coloured figure laid over an osc scene
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 const { tonic } = hydraScanimate
 // Each figure call below is a full evaluation of the figure, so the colour maths is factored to
 // call each one as few times as possible.

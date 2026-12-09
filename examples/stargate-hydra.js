@@ -8,7 +8,7 @@
 //   o3 floor and ceiling (vertical 1) → .modulate(noise) → .color(1.6) → .colorize(): the modulate bends the screen
 //      before the corridor is computed, so the horizon ripples; the colorizer then slices its light, the glowing
 //      horizon on top
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 osc(60, 0.01, 1.2).rotate(Math.PI / 2)                                        // colour rows → rays
   .mult(noise(80, 0).scale(1, 160, 1).thresh(0.25, 0.15))                    // irregular, sparse rows

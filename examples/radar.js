@@ -2,7 +2,7 @@
 //   The beam excites a blue layer (a short flash); that blue light excites a yellow-green layer
 //   with a long power-law tail. So the slow layer is fed from the fast one, not from the beam:
 //     o1 beam (sweep + echoes) · o2 yellow layer: src(o1).hyperDecay(o2, τ, n) · o0 = blue head + yellow tail
-await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.10.0/hydra-scanimate.js')
+await loadScript(window.HYDRA_SCANIMATE_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-scan@v0.11.0/hydra-scanimate.js')
 
 const sweep = () => time * 0.6                       // radians: one turn every ~10 s
 
